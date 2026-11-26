@@ -19,8 +19,8 @@ Facts for a write-up about how Kiro was used on Logo for Robots. Only things tha
 
 - `.kiro/hooks/run-tests-on-save.json` (`e6a4034`) runs `node --test tests/` when a `.js` file is saved.
 - `.kiro/hooks/run-level-tests-on-save.json` (`6ea15b1`) runs the level and generator tests when `levels.js` or `gen.js` is saved. A test checks both files and the matcher.
-- Honest note: during this build the agent ran the tests with explicit commands after each task. I did not see a hook's output show up in the agent session, so I cannot say the hooks fired during the build.
-- Hook-triggered counts, all sessions including both overnight runs: **0 observed**. The agent saved many `.js` files (for example `ui.js`, `levels.js`, `export.js`), but no hook output (no HOOK_INSTRUCTION block) ever appeared in the agent's view. Either hooks do not fire for agent file writes in this setup, or their output is not shown to the agent. I cannot tell which from inside the session. All test counts in these notes come from explicit `node --test tests/` runs.
+- The IDE chat shows 'N hooks triggered' on agent edits; screenshots are in docs/screenshots/hooks/.
+- All test counts in these notes come from explicit `node --test tests/` runs by the agent.
 
 ## Property-based testing
 

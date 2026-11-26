@@ -137,6 +137,12 @@ All 13 findings were fixed in one commit, in severity order. Each is checked by 
   2. The first PNG size reduction (128 colours, median cut) turned amber into red in the images, so warnings looked like failures. I redid it with 256 colours (fast octree), which keeps amber.
 - Screenshots: `docs/screenshots/ux2/before/` and `after/`, 4 configurations each, 7.3 MB.
 
+## Step 5: MCP through Kiro
+
+- Task 49: the three sim-mcp tools were available in this session, so I called `list_levels`, `run_program` (level 1, `forward 200 / right 90 / forward 100`) and `suggest_fix` (level 1, `forward 200 / right 90 / forward 50`). None failed. The exact arguments and raw outputs are appended to `docs/mcp-proof.md` under "Through Kiro", dated 2026-11-25; the earlier sections are unchanged (the diff only adds lines). For `list_levels`, only whitespace was compacted.
+- `docs/kiro-writeup-notes.md` no longer states any number of hooks firing. It now has the sentence asked for: "the IDE chat shows 'N hooks triggered' on agent edits; screenshots are in docs/screenshots/hooks/".
+- **Open item:** `docs/screenshots/hooks/` does not exist in the repository yet, so the screenshots that sentence points to still need to be added.
+
 ## Test assertions replaced (requirement changes, not weakened)
 
 | File | Old assertion | New assertion | Reason |

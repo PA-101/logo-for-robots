@@ -111,3 +111,78 @@ Transcript of the direct stdio run. `>>>` is a request line, `<<<` is the reply.
   "tried": 28
 }
 ```
+
+## Through Kiro
+
+Date: 2026-11-25, Kiro IDE session `sess_5b9f7a14-7ed0-4ed5-a4cf-bef7bf79f3bd`. The sim-mcp server was available in this session, and its tools appeared in the agent's tool list as `sim-mcp::list_levels`, `sim-mcp::run_program` and `sim-mcp::suggest_fix`. The agent called each tool once. The outputs below are copied unchanged. The sections above are the earlier transcript and are left as they were.
+
+### Call 1: `list_levels`
+
+Arguments: `{}`
+
+```json
+{
+  "levels": [
+    { "level_id": "1", "title": "First Steps", "chapter": 1, "chapter_name": "Basics", "objective": "Drive down the corridor, turn right and stop in the goal.", "layouts": 1 },
+    { "level_id": "2", "title": "Staircase", "chapter": 1, "chapter_name": "Basics", "objective": "Follow the zigzag down to the goal, ideally with a repeat loop.", "layouts": 1 },
+    { "level_id": "3", "title": "Slippery Corner", "chapter": 1, "chapter_name": "Basics", "objective": "Get round the slick corner and reach the goal before the small battery runs out.", "layouts": 1 },
+    { "level_id": "4", "title": "Ice Hairpin", "chapter": 2, "chapter_name": "Grip and Power", "objective": "Get round the icy hairpin to the goal without spinning the wheels into the walls.", "layouts": 1 },
+    { "level_id": "5", "title": "Frozen Switchback", "chapter": 2, "chapter_name": "Grip and Power", "objective": "Cross four icy legs to the goal before the battery or the clock runs out.", "layouts": 1 },
+    { "level_id": "6", "title": "Black Ice", "chapter": 2, "chapter_name": "Grip and Power", "objective": "Cross the two long icy legs and the dry finish, changing power on the way.", "layouts": 1 },
+    { "level_id": "7", "title": "Dark Corridor", "chapter": 3, "chapter_name": "Bumpers", "objective": "Find the end of a corridor of unknown length, then reach the goal below it.", "layouts": 3 },
+    { "level_id": "8", "title": "Long Hall", "chapter": 3, "chapter_name": "Bumpers", "objective": "Follow two halls of unknown length to the goal on all three layouts.", "layouts": 3 },
+    { "level_id": "9", "title": "Find the Door", "chapter": 3, "chapter_name": "Bumpers", "objective": "Find the door in the south wall and drive into the room below it.", "layouts": 3 }
+  ],
+  "challenge": { "level_id_format": "challenge:N", "seeds": "1 to 150", "layouts": 1 }
+}
+```
+
+(Whitespace only: each level object is on one line here; the keys and values are unchanged.)
+
+### Call 2: `run_program`
+
+Arguments: `{"level_id": "1", "program": "forward 200\nright 90\nforward 100"}`
+
+```json
+{
+  "level_id": "1",
+  "pass": true,
+  "runs": [
+    {
+      "layout": null,
+      "status": "pass",
+      "reason": "goal",
+      "time_s": 5.87,
+      "charge_used_c": 0.476,
+      "capacity_c": 3,
+      "time_limit_s": 12,
+      "explanation": "Reached the goal in 5.9 s with 84% battery left.",
+      "events": [
+        {
+          "type": "goal",
+          "t": 5.867
+        }
+      ]
+    }
+  ]
+}
+```
+
+### Call 3: `suggest_fix`
+
+Arguments: `{"level_id": "1", "program": "forward 200\nright 90\nforward 50"}`
+
+```json
+{
+  "level_id": "1",
+  "found": true,
+  "program": "forward 200\nright 90\nforward 100",
+  "edits": [
+    "Line 3: forward 50 -> forward 100"
+  ],
+  "explanation": "Before: The program finished 0.51 m short of the goal. The run ended at 5.8 s after using 0.46 C.\nChange: Line 3: forward 50 -> forward 100.\nAfter: the robot reaches the goal in 5.9 s using 0.48 C of 3.00 C (16% of the battery).\nTried 28 changes; 1 passed. This is the smallest change that works.",
+  "tried": 28
+}
+```
+
+All three calls returned without an error. The `suggest_fix` output is identical to the direct stdio run in section 3. Section 3 ran `run_program` on a different program (`forward 50` on the last line), so that output has nothing here to compare with.
