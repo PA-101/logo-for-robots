@@ -183,3 +183,68 @@ test('buggyStarter never throws and returns empty text when there is nothing to 
   assert.strictEqual(ux.buggyStarter({ reference: 'until-bump' }), '');
   assert.strictEqual(ux.buggyStarter({ reference: 42 }), '');
 });
+
+// ---- tasks 42-45: three zones, tabs, guide line ----------------------------------
+
+const fs = require('node:fs');
+const path = require('node:path');
+const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+
+test('guideText: the four guide lines, and the ready text for anything else', () => {
+  assert.strictEqual(ux.guideText('ready'), 'Write a program, then press RUN');
+  assert.strictEqual(ux.guideText('running'), 'Running...');
+  assert.strictEqual(ux.guideText('fail'), 'It failed. See DIAGNOSIS, or try SUGGEST A FIX');
+  assert.strictEqual(ux.guideText('pass'), 'Passed. Try the next level or export the code');
+  assert.strictEqual(ux.guideText(undefined), 'Write a program, then press RUN');
+});
+
+test('tabForState: TELEMETRY while running and on pass, DIAGNOSIS on fail, unchanged before a run', () => {
+  assert.strictEqual(ux.tabForState('running', 'diagnosis'), 'telemetry');
+  assert.strictEqual(ux.tabForState('pass', 'diagnosis'), 'telemetry');
+  assert.strictEqual(ux.tabForState('fail', 'telemetry'), 'diagnosis');
+  assert.strictEqual(ux.tabForState('ready', 'telemetry'), 'telemetry');
+  assert.strictEqual(ux.tabForState('ready', 'diagnosis'), 'diagnosis');
+  assert.strictEqual(ux.tabForState('ready'), 'diagnosis', 'DIAGNOSIS at first');
+});
+
+test('the page has three zones in order, with the right controls in each', () => {
+  const at = (s) => { const i = html.indexOf(s); assert.ok(i > 0, 'missing ' + s); return i; };
+  const left = at('id="editor-panel"'), center = at('id="arena-panel"'), right = at('id="info-panel"');
+  assert.ok(left < center && center < right);
+  for (const id of ['guide', 'code', 'run', 'reset', 'commands-btn', 'commands-pop', 'export']) {
+    const i = at('id="' + id + '"');
+    assert.ok(i > left && i < center, id + ' is in the left zone');
+  }
+  for (const s of ['data-speed="0.5"', 'data-speed="4"']) assert.ok(at(s) > left && at(s) < center, s);
+  // Center: one header bar holding the level picker and the seed controls, then text, arena, status.
+  const headStart = at('class="arena-head"'), headEnd = at('class="objective-box"');
+  for (const id of ['level', 'seed', 'seed-prev', 'seed-next']) {
+    const i = at('id="' + id + '"');
+    assert.ok(i > headStart && i < headEnd, id + ' is in the header bar');
+  }
+  assert.ok(headEnd < at('id="arena"') && at('id="arena"') < at('id="status"') && at('id="status"') < right);
+  assert.strictEqual((html.match(/<h2>ARENA<\/h2>/g) || []).length, 0, 'no second heading row');
+  // Right: two tabs, one visible panel, and the three first-run lines.
+  assert.ok(/<button id="tab-diagnosis"[^>]*role="tab" aria-selected="true" aria-controls="panel-diagnosis">DIAGNOSIS<\/button>/.test(html));
+  assert.ok(/<button id="tab-telemetry"[^>]*role="tab" aria-selected="false" aria-controls="panel-telemetry"/.test(html));
+  assert.ok(/<div id="panel-telemetry" class="tabpanel" role="tabpanel"[^>]*hidden>/.test(html), 'TELEMETRY hidden at first');
+  assert.ok(!/<div id="panel-diagnosis"[^>]*hidden/.test(html));
+  const steps = html.slice(at('id="first-steps"'), html.indexOf('</ol>', at('id="first-steps"')));
+  assert.deepStrictEqual([...steps.matchAll(/<li>([^<]+)<\/li>/g)].map((m) => m[1]),
+    ['Write a program.', 'Press RUN.', 'If it fails, read the diagnosis.']);
+  for (const id of ['graph', 'battery-fill']) assert.ok(at('id="' + id + '"') > at('id="panel-telemetry"'), id + ' in TELEMETRY');
+  for (const id of ['result-panel', 'why']) {
+    const i = at('id="' + id + '"');
+    assert.ok(i > at('id="panel-diagnosis"') && i < at('id="panel-telemetry"'), id + ' in DIAGNOSIS');
+  }
+});
+
+test('ui.js keeps Export enabled while running and re-checks it on every edit', () => {
+  const src = fs.readFileSync(path.join(__dirname, '..', 'ui.js'), 'utf8');
+  const lock = src.slice(src.indexOf('function lockEditor'), src.indexOf('}', src.indexOf('function lockEditor')));
+  assert.ok(!/export/i.test(lock), 'running does not lock Export');
+  const upd = src.slice(src.indexOf('function updateExportButton'), src.indexOf('function setStatus'));
+  assert.ok(/el\.exportBtn\.disabled = !ok/.test(upd) && /L\.lang\.parse\(el\.code\.value\)\.ok/.test(upd));
+  const input = src.slice(src.indexOf("el.code.addEventListener('input'"), src.indexOf("el.code.addEventListener('scroll'"));
+  assert.ok(input.includes('updateExportButton()'), 're-checked on input');
+});

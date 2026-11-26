@@ -128,14 +128,18 @@
     };
     var challenge = function (seed) {
       return {
-        label: 'CHALLENGE ' + seed, key: 'c' + seed, match: { seed: seed },
+        label: 'Challenge ' + seed, key: 'c' + seed, match: { seed: seed },
+        title: 'Generated level, seed ' + seed + '. Loads a program with one leg of the route too short.',
         starter: '; Challenge ' + seed + ': one leg of this route is too short.\n; Run it, then press SUGGEST A FIX.\n' + halveLast(gn.generate(seed).reference) + '\n'
       };
     };
     return [
-      { label: 'BASICS', key: '1', match: { chapter: 1 }, starter: EXAMPLE_PROGRAM },
-      { label: 'GRIP AND POWER', key: '4', match: { chapter: 2 }, starter: '; Level 4 at full power: watch the wheels slip on the ice.\n; Then press SUGGEST A FIX.\n' + noPower(lv.getLevel(4).reference) + '\n' },
-      { label: 'BUMPERS', key: '7', match: { chapter: 3 }, starter: '; Level 7 with distances measured on layout A.\n; Check the layout chips after the run.\nforward 150\nright 90\nforward 50\n' },
+      { label: 'Basics 1-3', key: '1', match: { chapter: 1 }, starter: EXAMPLE_PROGRAM,
+        title: 'Chapter 1, levels 1 to 3. Loads level 1 with a program that reaches the goal.' },
+      { label: 'Grip and Power 4-6', key: '4', match: { chapter: 2 }, starter: '; Level 4 at full power: watch the wheels slip on the ice.\n; Then press SUGGEST A FIX.\n' + noPower(lv.getLevel(4).reference) + '\n',
+        title: 'Chapter 2, levels 4 to 6. Loads level 4 at full power, so the wheels slip on the ice.' },
+      { label: 'Bumpers 7-9', key: '7', match: { chapter: 3 }, starter: '; Level 7 with distances measured on layout A.\n; Check the layout chips after the run.\nforward 150\nright 90\nforward 50\n',
+        title: 'Chapter 3, levels 7 to 9. Loads level 7 with distances that only fit layout A.' },
       challenge(75),
       challenge(150)
     ];
@@ -259,6 +263,23 @@
     }
     var t = typeof st.t === 'number' && isFinite(st.t) ? st.t : 0;
     return { word: word, slips: slips, text: 't ' + t.toFixed(1) + ' s  |  ' + word + '  |  slips so far: ' + slips };
+  }
+
+  // The one guide line above the editor (R15.9). phase: 'ready', 'running', 'fail' or 'pass'.
+  var GUIDE = {
+    ready: 'Write a program, then press RUN',
+    running: 'Running...',
+    fail: 'It failed. See DIAGNOSIS, or try SUGGEST A FIX',
+    pass: 'Passed. Try the next level or export the code'
+  };
+  function guideText(phase) { return GUIDE[phase] || GUIDE.ready; }
+
+  // Which right-hand tab to show (R15.8): TELEMETRY while running and on a pass, DIAGNOSIS on a
+  // failure, and before a run whatever tab is already selected (DIAGNOSIS at first).
+  function tabForState(phase, current) {
+    if (phase === 'running' || phase === 'pass') return 'telemetry';
+    if (phase === 'fail') return 'diagnosis';
+    return current === 'telemetry' ? 'telemetry' : 'diagnosis';
   }
 
   // Legend word for the level's slippery floor: 'ice' (grip below 0.2), 'slick floor', or null
@@ -410,6 +431,8 @@
     levelKeyString: levelKeyString,
     statusStrip: statusStrip,
     floorLegend: floorLegend,
+    guideText: guideText,
+    tabForState: tabForState,
     buggyStarter: buggyStarter,
     starterProgram: starterProgram,
     createStore: createStore,
@@ -574,6 +597,7 @@
     app.store.setLastLevel(app.levelKey);
     var text = options && typeof options.text === 'string' ? options.text : app.store.getProgram(app.levelKey);
     el.code.value = typeof text === 'string' ? text : starterProgram(app.level);
+    updateExportButton();
     app.errorLines = [];
     app.fixLines = [];
     app.undoText = null;
@@ -609,7 +633,10 @@
     setLayoutLabels('');
     lockEditor(false);
     app.verdictLine = null;
+    app.combined = null;
     el.status.setAttribute('data-verdict', '');
+    setGuide();
+    selectTab(tabForState('ready', app.tab));
     renderWhy(null);
     updateReadout();
     draw();
@@ -633,9 +660,8 @@
       el.messages.insertBefore(head, el.messages.firstChild);
       return false;
     }
-    var count = L.lang.countCommands(parsed.program);
     reset();
-    showMessage(count + (count === 1 ? ' command' : ' commands') + ' running. The editor is locked while the robot runs; press RESET to stop and edit.');
+    showMessage('');
     app.lastRunText = el.code.value;        // the coach fixes the program that actually ran
     app.lastProgram = parsed.program;
     if (app.layouts && app.layouts.length > 1) setLayoutLabels(app.level.layout);
@@ -645,6 +671,9 @@
     app.lastTime = 0;
     lockEditor(true);
     updateReadout();
+    el.firstSteps.hidden = true;            // the three first-run lines are for before the first run
+    setGuide();
+    selectTab(tabForState('running', app.tab));
     return true;
   }
 
@@ -731,6 +760,8 @@
     renderChips(combined);
     setLayoutLabels(combined.multi ? layoutName : '');
     app.combined = combined;
+    setGuide();
+    selectTab(tabForState(currentPhase(), app.tab));
     renderWhy(sim, exp, combined.multi ? (combined.pass ? 'Slowest layout: ' + layoutName + '.' : 'Layout ' + layoutName + ':') : '');
   }
 
@@ -759,6 +790,37 @@
       b.addEventListener('click', function () { run(c.index); });
       box.appendChild(b);
     });
+  }
+
+  // 'ready', 'running', 'pass' or 'fail', for the guide line and the tabs.
+  function currentPhase() {
+    if (app.running) return 'running';
+    if (app.ended && app.combined) return app.combined.pass ? 'pass' : 'fail';
+    return 'ready';
+  }
+
+  function setGuide() {
+    var phase = currentPhase();
+    el.guide.textContent = guideText(phase);
+    el.guide.className = 'guide' + (phase === 'fail' ? ' fail' : phase === 'pass' ? ' pass' : '');
+  }
+
+  function selectTab(name, focus) {
+    app.tab = name === 'telemetry' ? 'telemetry' : 'diagnosis';
+    [['diagnosis', el.tabDiagnosis, el.panelDiagnosis], ['telemetry', el.tabTelemetry, el.panelTelemetry]].forEach(function (t) {
+      var on = t[0] === app.tab;
+      t[1].setAttribute('aria-selected', on ? 'true' : 'false');
+      t[1].tabIndex = on ? 0 : -1;
+      t[2].hidden = !on;
+      if (on && focus) t[1].focus();
+    });
+  }
+
+  // Export is enabled whenever the editor program parses (R15.6), also while a run is going.
+  function updateExportButton() {
+    var ok = L.lang.parse(el.code.value).ok;
+    el.exportBtn.disabled = !ok;
+    el.exportBtn.title = ok ? 'Turn this program into microcontroller code' : 'Fix the program first: it must run before it can be exported';
   }
 
   function setStatus(kind, text) {
@@ -1236,7 +1298,6 @@
     var target = app.layouts && app.layouts.length > 1 ? app.layouts : app.level;
     app.coach = { search: L.coach.createSearch(target, app.lastRunText), text: app.lastRunText };
     lockEditor(true);
-    showMessage('The editor is locked while the coach tries changes; press RESET to stop.');
     renderCoachProgress();
     if (app.coach.search.done) finishCoach();   // parse errors and "nothing to change" end at once
   }
@@ -1370,6 +1431,7 @@
     app.undoText = el.code.value;
     reset();
     el.code.value = r.program;
+    updateExportButton();
     app.store.setProgram(app.levelKey, r.program);
     app.errorLines = [];
     app.fixLines = r.edits.map(function (e) { return e.line; });
@@ -1378,7 +1440,7 @@
     el.messages.textContent = '';
     var div = document.createElement('div');
     div.className = 'ok';
-    div.textContent = 'Fix applied to line' + (lines.length > 1 ? 's ' : ' ') + lines.join(' and ') + '. Press RUN to try it.';
+    div.textContent = 'Fix applied to line' + (lines.length > 1 ? 's ' : ' ') + lines.join(' and ') + '.';
     var undo = document.createElement('button');
     undo.type = 'button';
     undo.id = 'undo-fix';
@@ -1388,6 +1450,7 @@
     undo.addEventListener('click', function () {
       if (app.running || app.undoText === null) return;
       el.code.value = app.undoText;
+      updateExportButton();
       app.store.setProgram(app.levelKey, app.undoText);
       app.undoText = null;
       app.fixLines = [];
@@ -1468,6 +1531,14 @@
     el.batteryLayout = $('battery-layout');
     el.levelObjective = $('level-objective');
     el.hintBox = $('hint-box');
+    el.guide = $('guide');
+    el.exportBtn = $('export');
+    el.firstSteps = $('first-steps');
+    el.tabDiagnosis = $('tab-diagnosis');
+    el.tabTelemetry = $('tab-telemetry');
+    el.panelDiagnosis = $('panel-diagnosis');
+    el.panelTelemetry = $('panel-telemetry');
+    app.tab = 'diagnosis';
 
     var opts = hashOptions();
     levelOptions(L.levels.CHAPTERS, L.levels.ALL_LEVELS).forEach(function (g) {
@@ -1496,6 +1567,7 @@
     el.code.addEventListener('input', function () {
       app.errorLines = []; app.fixLines = []; updateGutter();
       if (app.levelKey) app.store.setProgram(app.levelKey, el.code.value);   // remember per level
+      updateExportButton();
     });
     el.code.addEventListener('scroll', function () { el.gutter.scrollTop = el.code.scrollTop; });
     el.code.addEventListener('keydown', function (e) {
@@ -1513,6 +1585,7 @@
       b.type = 'button';
       b.className = 'btn small';
       b.textContent = s.label;
+      b.title = s.title;
       b.addEventListener('click', function () {
         if (app.running || coachBusy()) return;
         loadLevel(parseLevelKey(s.key), { text: s.starter });
@@ -1588,6 +1661,35 @@
       b.addEventListener('click', function () { setSpeed(+b.getAttribute('data-speed')); });
     });
     setSpeed(opts.speed ? +opts.speed : 1);
+
+    // Right-hand tabs: click, or Left/Right/Home/End while a tab has focus.
+    [el.tabDiagnosis, el.tabTelemetry].forEach(function (tab) {
+      tab.addEventListener('click', function () { selectTab(tab === el.tabTelemetry ? 'telemetry' : 'diagnosis'); });
+      tab.addEventListener('keydown', function (e) {
+        var to = null;
+        if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') to = app.tab === 'diagnosis' ? 'telemetry' : 'diagnosis';
+        if (e.key === 'Home') to = 'diagnosis';
+        if (e.key === 'End') to = 'telemetry';
+        if (to) { e.preventDefault(); selectTab(to, true); }
+      });
+    });
+
+    // Commands popover: the button toggles it; Esc or a click outside closes it and focus goes
+    // back to the button.
+    var cmdBtn = $('commands-btn'), cmdPop = $('commands-pop');
+    function setCommands(open, refocus) {
+      cmdPop.hidden = !open;
+      cmdBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (!open && refocus) cmdBtn.focus();
+    }
+    cmdBtn.addEventListener('click', function () { setCommands(cmdPop.hidden); });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && !cmdPop.hidden) { e.preventDefault(); setCommands(false, true); }
+    });
+    document.addEventListener('mousedown', function (e) {
+      if (!cmdPop.hidden && !cmdPop.contains(e.target) && e.target !== cmdBtn) setCommands(false, false);
+    });
+    app.setCommands = setCommands;
 
     app.graph = setupCanvas(el.graph, el.graph.parentNode.clientWidth || 380, 320);
     // Start level: #level=4, #level=challenge&seed=75 or #level=c75; otherwise the last level

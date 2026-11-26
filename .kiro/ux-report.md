@@ -109,6 +109,14 @@ All 13 findings were fixed in one commit, in severity order. Each is checked by 
 
 - Task 41: every level, 1 to 9 and all 150 seeds, loads a runnable starter: `; starter: has a small bug`, the title, the goal, then the reference program with its last numeric command reduced (distances and waits halved, turns minus 45 degrees, then a quarter, then 1). On seeds 107 and 132 the robot reaches the goal before the last command runs, so no reduction of that command fails; there the command before it is reduced instead. Tests: levels 1 to 9 parse, fail on the first Run, change their last number, and are fixed by the coach on every layout; all 150 seeds get a failing starter; 14 sampled seeds (including 107, 132 and the slowest ice seed, 135) are fixed by the coach. The coach check on all 150 seeds would take about 9 minutes, so it is sampled; it sits in `tests/starters-coach.test.js` so it runs in parallel. The suite now takes about 45 s instead of 16 s.
 
+## Step 2: three zones
+
+- Tasks 42-45. Left: guide line, editor, RUN, RESET and speed on one row, messages, then COMMANDS (a popover: Esc or a click outside closes it, focus returns to the button) and a secondary "Export code" button. Export is enabled whenever the program parses and stays enabled while running. Center: one header bar with LEVEL and, for Challenge, SEED with PREV and NEXT; then title, objective, collapsible hint, arena, legend, status line. Right: DIAGNOSIS and TELEMETRY tabs (`role="tab"`, arrow keys). TELEMETRY is selected when a run starts and on a pass, DIAGNOSIS on a failure. Before the first run DIAGNOSIS shows "1. Write a program. 2. Press RUN. 3. If it fails, read the diagnosis."
+- Guide line texts come from `guideText`. The old messages "N commands running. The editor is locked..." and "The editor is locked while the coach tries changes" were instruction text competing with the guide line, so they are gone; "Fix applied to line N." keeps UNDO but drops "Press RUN to try it."
+- JUMP TO moved into the page header next to the title, with labels "Basics 1-3", "Grip and Power 4-6", "Bumpers 7-9", "Challenge 75", "Challenge 150" and a tooltip on each. The tagline is hidden below 1440 px so the header stays one line.
+- Fit: at a 1366x768 browser window (673 px of viewport in headless Chrome) the page does not scroll; a browser check asserts it. The right panel scrolls inside itself. Below 1000 px wide (150% zoom on a 1366 px screen) the right zone moves under the other two.
+- Checked: `scripts/e2e-ux.js` 30 of 30 at 1366x768 and 29 of 29 at 1920x1080; `e2e-levels.js` and `e2e-coach.js` give the same results as before, with no page errors.
+
 ## Test assertions replaced (requirement changes, not weakened)
 
 | File | Old assertion | New assertion | Reason |
@@ -117,4 +125,11 @@ All 13 findings were fixed in one commit, in severity order. Each is checked by 
 | tests/ui.test.js | page has `id="readout"` | page has `id="legend-floor"` and has no `id="readout"` | R15.2: one status line, no second readout |
 | tests/ui.test.js | level 1 starter equals the passing example; levels 2, 4, 7, 9 starters are comment-only and do not parse | level 1 starter equals the exact buggy text; levels 2, 4, 7, 9 starters begin with "; starter: has a small bug", parse, and fail on at least one layout | R15.5: every level loads with a runnable starter that fails |
 | scripts/e2e-ux.js | first run of the starter passes; level 7 starter begins "; Level 7" | first run fails; level 7 starter begins with the bug comment line and contains code | R15.5 |
+| tests/ui.test.js | grid is `330px minmax(640px, 1fr) 380px` | grid is `minmax(270px, 320px) minmax(360px, 1fr) minmax(300px, 400px)` and no zone moves below 1440 px | R15.6-R15.8 three zones |
+| tests/ui.test.js | `<details class="help">` lists every command | the COMMANDS button (aria-expanded, aria-controls) opens a hidden popover that lists every command; every example parses; the accordion is gone | R15.6 popover |
+| tests/ui.test.js | button text "EXPORT TO MICROCONTROLLER CODE" | secondary "Export code" button in the left zone under the editor | R15.6 |
+| tests/ui.test.js | shortcut labels BASICS ... CHALLENGE 150 | labels "Basics 1-3" ... "Challenge 150", each with a tooltip | R15.10 |
+| tests/ui.test.js | `<h2>TELEMETRY` heading with the layout tag | TELEMETRY tab button with the layout tag | R15.8 tabs |
+| tests/ui.test.js | instruction paragraph just after RESET | guide line with the exact ready text just above the editor; no instruction paragraph | R15.9 one guide line |
+| scripts/e2e-ux.js | instruction text; lock message while running; jump label BUMPERS | guide line texts per state, tab per state, editor read-only with Export enabled while running; "Bumpers 7-9" with tooltips; new checks for tabs, popover, Export enabling, and no page scroll at 1366x768 | R15.6-R15.10 |
 | scripts/e2e-ux.js, e2e-levels.js, e2e-coach.js | read PASS/FAIL from `#status` text | read it from `#status` `data-verdict`; READY checks match the new status line exactly | the status line no longer carries the verdict sentence |

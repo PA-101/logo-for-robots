@@ -169,8 +169,12 @@ test('arena height never exceeds the room available, but keeps a usable minimum'
   assert.strictEqual(arenaHeight(700, 3.5, 2.5, NaN), Math.ceil(2.5 * (700 - 28) / 3.5 + 28));
 });
 
+// UX redesign R15.6-R15.8: three zones, the arena takes the spare width, and the right zone stays a
+// column down to 1000 px (it used to drop below the arena under 1440 px).
 test('the arena column takes the spare width', () => {
-  assert.ok(/grid-template-columns: 330px minmax\(640px, 1fr\) 380px/.test(css));
+  assert.ok(/grid-template-columns: minmax\(270px, 320px\) minmax\(360px, 1fr\) minmax\(300px, 400px\)/.test(css));
+  const narrow = css.slice(css.indexOf('@media (max-width: 1440px)'), css.indexOf('@media (max-width: 1000px)'));
+  assert.ok(narrow.length > 0 && !/grid-template-columns|grid-column/.test(narrow), 'no zone moves below 1440 px');
 });
 
 // ---- Auto-Fix Coach UI (task 18) -------------------------------------------------
@@ -268,8 +272,13 @@ test('result panel: every failure uses the same heading, just the reasons, and t
   assert.deepStrictEqual(resultView(explainRun(1, 'forward 400'), fmt), resultView(explainRun(1, 'forward 400'), fmt));
 });
 
-test('the commands help lists every command with an example', () => {
-  const help = html.slice(html.indexOf('<details class="help">'), html.indexOf('</details>'));
+// UX redesign R15.6: the COMMANDS accordion became a popover opened by a button under the editor.
+test('the commands popover lists every command with an example', () => {
+  assert.ok(/<button id="commands-btn"[^>]*aria-expanded="false"[^>]*aria-controls="commands-pop"[^>]*>COMMANDS<\/button>/.test(html));
+  assert.ok(!html.includes('<details class="help">'), 'the accordion is gone');
+  const start = html.indexOf('<div id="commands-pop"');
+  const help = html.slice(start, html.indexOf('</dl>', start));
+  assert.ok(/^<div id="commands-pop" class="popover" role="dialog"[^>]* hidden>/.test(help), 'closed at first');
   for (const ex of ['forward 50', 'back 20', 'left 90', 'right 45', 'wait 1', 'power 60', 'until-bump',
     'repeat 4 [ forward 50 right 90 ]', 'if wall-ahead [ left 90 ]', 'if bumped [ back 10 ]', '; my note']) {
     assert.ok(help.includes('<dt>' + ex + '</dt>'), 'help lists ' + ex);
@@ -364,7 +373,9 @@ test('exportView returns the code for a valid program and the error line for a b
 });
 
 test('the page has the export button and a dialog with read-only code, COPY and CLOSE', () => {
-  assert.ok(html.includes('>EXPORT TO MICROCONTROLLER CODE</button>'));
+  // UX redesign R15.6: a secondary "Export code" button under the editor (was a full-width button).
+  assert.ok(/<button id="export" type="button" class="btn secondary"[^>]*>Export code<\/button>/.test(html));
+  assert.ok(html.indexOf('id="export"') > html.indexOf('id="code"') && html.indexOf('id="export"') < html.indexOf('id="arena-panel"'), 'in the left zone, under the editor');
   assert.ok(/<dialog id="export-dialog"/.test(html));
   assert.ok(/<textarea id="export-code"[^>]*readonly/.test(html));
   assert.ok(html.includes('id="export-copy"') && html.includes('id="export-close"'));
@@ -377,7 +388,9 @@ const coachMod = require('../coach.js');
 
 test('shortcuts: five buttons that load the same level the picker would', () => {
   const list = shortcutList(levelsMod, genMod);
-  assert.deepStrictEqual(list.map((s) => s.label), ['BASICS', 'GRIP AND POWER', 'BUMPERS', 'CHALLENGE 75', 'CHALLENGE 150']);
+  // UX redesign R15.10: labels name the chapter and its levels, and each has a tooltip.
+  assert.deepStrictEqual(list.map((s) => s.label), ['Basics 1-3', 'Grip and Power 4-6', 'Bumpers 7-9', 'Challenge 75', 'Challenge 150']);
+  for (const s of list) assert.ok(typeof s.title === 'string' && s.title.length > 20 && /^(Chapter|Generated)/.test(s.title), s.label + ' tooltip');
   assert.deepStrictEqual(list.map((s) => parseLevelKey(s.key)), [
     { kind: 'level', id: 1 }, { kind: 'level', id: 4 }, { kind: 'level', id: 7 },
     { kind: 'challenge', seed: 75 }, { kind: 'challenge', seed: 150 }]);
@@ -432,8 +445,9 @@ test('on real chapter 3 runs the shown layout is the one the panel explains', ()
   assert.strictEqual(combineLayouts(names, ref.map((s) => s.result), slow).focus, slow);
 });
 
-test('the TELEMETRY and BATTERY headings have a layout tag', () => {
-  assert.ok(html.includes('<h2>TELEMETRY<span id="telemetry-layout" class="layout-tag"></span></h2>'));
+// UX redesign R15.8: the TELEMETRY heading became the TELEMETRY tab, which carries the layout tag.
+test('the TELEMETRY tab and BATTERY heading have a layout tag', () => {
+  assert.ok(/<button id="tab-telemetry"[^>]*role="tab"[^>]*>TELEMETRY<span id="telemetry-layout" class="layout-tag"><\/span><\/button>/.test(html));
   assert.ok(html.includes('BATTERY<span id="battery-layout" class="layout-tag"></span>'));
 });
 
@@ -548,11 +562,11 @@ test('layoutNote explains layouts only on multi-layout levels', () => {
   assert.strictEqual(ux.layoutNote(null), '');
 });
 
-test('the page has the first-step instruction near RUN, units in the help, and the new UX elements', () => {
-  const controls = html.indexOf('id="reset"');
-  const instr = html.indexOf('class="instruction"');
-  assert.ok(instr > controls && instr - controls < 200, 'instruction just after the run controls');
-  assert.ok(html.includes('Edit the program, then press RUN (or Ctrl+Enter).'));
+// UX redesign R15.9: the instruction under RUN became the one guide line above the editor.
+test('the page has the guide line above the editor, units in the commands list, and the new UX elements', () => {
+  const guide = html.indexOf('<p id="guide" class="guide" role="status" aria-live="polite">Write a program, then press RUN</p>');
+  assert.ok(guide > html.indexOf('id="editor-panel"') && guide < html.indexOf('id="code"'), 'guide line just above the editor');
+  assert.ok(!html.includes('class="instruction"'), 'no second instruction text');
   assert.ok(/Units: distances in cm, turns in degrees, time in seconds\. Battery charge is in C \(coulombs\)/.test(html));
   for (const id of ['seed-note', 'layout-note']) assert.ok(html.includes('id="' + id + '"'), id);
   assert.ok(/id="seed-prev"[^>]*title="[^"]*wraps to 150/.test(html) && /id="seed-next"[^>]*title="[^"]*wraps to 1\)/.test(html));

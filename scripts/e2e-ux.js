@@ -27,17 +27,55 @@ async function main() {
   const shot = (n) => p.shot(path.join(OUT, W + 'x' + H + '-' + n + '.png'));
   try {
     // First screen and first run
-    const first = await p.js("({ instr: (document.querySelector('.instruction') || {}).textContent, code: document.getElementById('code').value.split('\\n')[0] })");
-    check('first screen: instruction near RUN', first.instr === 'Edit the program, then press RUN (or Ctrl+Enter).', first.instr);
+    const tabNow = "document.querySelector('[role=tab][aria-selected=true]').id + ' ' + (document.getElementById('panel-telemetry').hidden ? 'D' : 'T')";
+    const first = await p.js(`({ guide: document.getElementById('guide').textContent, tab: ${tabNow},
+      steps: document.getElementById('first-steps').hidden, instr: !!document.querySelector('.instruction'),
+      fit: document.documentElement.scrollHeight <= innerHeight && document.documentElement.scrollWidth <= innerWidth })`);
+    check('first screen: guide line, DIAGNOSIS tab with the three first-run lines', first.guide === 'Write a program, then press RUN' && first.tab === 'tab-diagnosis D' && !first.steps && !first.instr, JSON.stringify(first));
+    if (W === 1366 && H === 768) check('1366x768: the whole page fits without scrolling', first.fit);
     await shot('first-screen');
     await p.js("document.getElementById('run').click()");
-    const lock = await p.js("({ msg: document.getElementById('messages').textContent, ro: document.getElementById('code').readOnly })");
-    check('running: the lock is explained', lock.ro && /locked while the robot runs/.test(lock.msg), lock.msg);
+    const lock = await p.js(`({ guide: document.getElementById('guide').textContent, ro: document.getElementById('code').readOnly, tab: ${tabNow},
+      exp: document.getElementById('export').disabled, msg: document.getElementById('messages').textContent })`);
+    check('running: guide says Running..., TELEMETRY shows, editor locked, Export still enabled', lock.guide === 'Running...' && lock.ro && lock.tab === 'tab-telemetry T' && !lock.exp && lock.msg === '', JSON.stringify(lock));
     await shot('running');
     await p.waitFor(done, 30000);
     const firstResult = await p.js("document.getElementById('status').dataset.verdict");
     check('first run of the starter fails (it has a small bug)', /^FAIL/.test(firstResult), firstResult);
-    check('lock message cleared after the run', (await p.js("document.getElementById('messages').textContent")) === '');
+    const after = await p.js(`({ guide: document.getElementById('guide').textContent, tab: ${tabNow}, steps: document.getElementById('first-steps').hidden })`);
+    check('after a failure: DIAGNOSIS is selected and the guide points to it', after.guide === 'It failed. See DIAGNOSIS, or try SUGGEST A FIX' && after.tab === 'tab-diagnosis D' && after.steps, JSON.stringify(after));
+    // Tabs: click and arrow keys
+    await p.js("document.getElementById('tab-telemetry').click()");
+    const clicked = await p.js(tabNow);
+    await p.js("document.getElementById('tab-telemetry').focus()");
+    await key(p, 'ArrowRight');
+    const arrowed = await p.js(tabNow + " + ' ' + document.activeElement.id");
+    check('tabs: click selects, arrow key moves selection and focus', clicked === 'tab-telemetry T' && arrowed === 'tab-diagnosis D tab-diagnosis', clicked + ' / ' + arrowed);
+    // Commands popover: opens, Esc closes and returns focus, a click outside closes
+    await p.js("document.getElementById('commands-btn').click()");
+    const pop = await p.js("({ open: !document.getElementById('commands-pop').hidden, exp: document.getElementById('commands-btn').getAttribute('aria-expanded'), n: document.querySelectorAll('#commands-pop dt').length })");
+    await shot('commands');
+    await key(p, 'Escape');
+    const popEsc = await p.js("({ open: !document.getElementById('commands-pop').hidden, focus: document.activeElement.id })");
+    await p.js("document.getElementById('commands-btn').click()");
+    await p.js("document.getElementById('arena').dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))");
+    const popOut = await p.js("!document.getElementById('commands-pop').hidden");
+    check('commands popover: lists 11 commands, Esc closes with focus back, click outside closes',
+      pop.open && pop.exp === 'true' && pop.n === 11 && !popEsc.open && popEsc.focus === 'commands-btn' && !popOut, JSON.stringify([pop, popEsc, popOut]));
+    // Export: enabled exactly when the program parses
+    await p.js(type('forward 50\njump 3'));
+    const expBad = await p.js("document.getElementById('export').disabled");
+    await p.js(type('forward 50'));
+    const expOk = await p.js("document.getElementById('export').disabled");
+    check('Export code: disabled while the program has an error, enabled when it parses', expBad === true && expOk === false, expBad + ' ' + expOk);
+    // A pass: TELEMETRY and the pass guide line
+    await p.js(type('forward 200\nright 90\nforward 100'));
+    await p.js("document.querySelector('[data-speed=\"4\"]').click(); document.getElementById('run').click()");
+    await p.waitFor(done, 30000);
+    const pass = await p.js(`({ guide: document.getElementById('guide').textContent, tab: ${tabNow} })`);
+    check('after a pass: TELEMETRY is selected and the guide suggests the next step', pass.guide === 'Passed. Try the next level or export the code' && pass.tab === 'tab-telemetry T', JSON.stringify(pass));
+    await shot('pass');
+    await p.js("document.querySelector('[data-speed=\"1\"]').click()");
 
     // Level switching: no stale result, starter with the objective, then the program is remembered
     await p.js(type('forward 50'));
@@ -51,7 +89,7 @@ async function main() {
     check('switch: result, chips and layout tag reset', /^t 0\.0 s  \|  READY  \|  slips so far: 0$/.test(sw.status) && sw.panel && sw.chips && sw.tag === '', JSON.stringify(sw).slice(0, 120));
     check('switch: editor shows the new level starter', sw.code.startsWith('; starter: has a small bug\n; Level 7: Dark Corridor') && sw.code.includes('; Goal: ') && sw.code.includes('until-bump'), sw.code.split('\n')[0]);
     check('layouts explained before the run', /3 layouts \(A, B, C\)/.test(sw.note), sw.note);
-    check('jump-to: active button follows the level', sw.jump.join() === 'BUMPERS', sw.jump.join());
+    check('jump-to: active button follows the level', sw.jump.join() === 'Bumpers 7-9', sw.jump.join());
     await shot('after-switch');
     await p.js(pick('1'));
     check('switch back: level 1 program remembered', (await p.js("document.getElementById('code').value")) === 'forward 50');
@@ -106,7 +144,7 @@ async function main() {
     await key(p, 'Escape');
     await p.sleep(200);
     const esc = await p.js("({ open: document.getElementById('export-dialog').open, focus: document.activeElement.id })");
-    check('dialog: Esc closes, focus back on EXPORT', !esc.open && esc.focus === 'export', JSON.stringify(esc));
+    check('dialog: Esc closes, focus back on Export code', !esc.open && esc.focus === 'export', JSON.stringify(esc));
 
     // Challenge seeds
     await p.js(pick('challenge'));
@@ -124,9 +162,9 @@ async function main() {
 
     // Jump-to: each loads its level and shows as active
     const jumps = await p.js(`(() => [...document.querySelectorAll('#shortcuts .btn')].map((b) => { b.click();
-      return [b.textContent, document.getElementById('level-title').textContent, b.getAttribute('aria-pressed')]; }))()`);
+      return [b.textContent, document.getElementById('level-title').textContent, b.getAttribute('aria-pressed'), b.title]; }))()`);
     check('jump-to: each button loads its level and is marked active',
-      jumps.every((j) => j[2] === 'true') && jumps.map((j) => j[1].split(':')[0].split(' (')[0]).join() === 'Level 1,Level 4,Level 7,Challenge 75,Challenge 150', JSON.stringify(jumps.map((j) => j[1])));
+      jumps.every((j) => j[2] === 'true' && j[3].length > 20) && jumps.map((j) => j[0]).join() === 'Basics 1-3,Grip and Power 4-6,Bumpers 7-9,Challenge 75,Challenge 150' && jumps.map((j) => j[1].split(':')[0].split(' (')[0]).join() === 'Level 1,Level 4,Level 7,Challenge 75,Challenge 150', JSON.stringify(jumps.map((j) => j[1])));
 
     // Resize and freeze in the middle of a run: the run still ends with the same result
     await p.js(pick('1'));

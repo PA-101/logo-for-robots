@@ -17,15 +17,15 @@
   <header class="top">
     <h1>LOGO FOR ROBOTS</h1>
     <p class="tagline">Program a turtle. Meet the real robot.</p>
+    <div class="shortcut-row">
+      <span class="label">JUMP TO</span>
+      <div id="shortcuts" class="shortcuts" role="group" aria-label="Quick jumps"></div>
+    </div>
   </header>
 
   <main>
     <section id="editor-panel" class="panel" aria-label="Program">
-      <div class="shortcut-row">
-        <span class="label">JUMP TO</span>
-        <div id="shortcuts" class="shortcuts" role="group" aria-label="Quick jumps"></div>
-      </div>
-      <h2>PROGRAM</h2>
+      <p id="guide" class="guide" role="status" aria-live="polite">Write a program, then press RUN</p>
       <div class="editor">
         <pre id="gutter" class="gutter" aria-hidden="true"></pre>
         <textarea id="code" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off"
@@ -35,54 +35,52 @@
       <div class="controls">
         <button id="run" type="button" class="btn primary">RUN</button>
         <button id="reset" type="button" class="btn">RESET</button>
-      </div>
-      <p class="instruction">Edit the program, then press RUN (or Ctrl+Enter).</p>
-
-      <div class="speed" role="group" aria-label="Simulation speed">
-        <span class="label">SPEED</span>
-        <button type="button" class="btn small" data-speed="0.5">0.5x</button>
-        <button type="button" class="btn small" data-speed="1">1x</button>
-        <button type="button" class="btn small" data-speed="2">2x</button>
-        <button type="button" class="btn small" data-speed="4">4x</button>
+        <div class="speed" role="group" aria-label="Simulation speed">
+          <span class="label">SPEED</span>
+          <button type="button" class="btn small" data-speed="0.5">0.5x</button>
+          <button type="button" class="btn small" data-speed="1">1x</button>
+          <button type="button" class="btn small" data-speed="2">2x</button>
+          <button type="button" class="btn small" data-speed="4">4x</button>
+        </div>
       </div>
 
       <div id="messages" class="messages" role="status" aria-live="polite"></div>
 
-      <button id="export" type="button" class="btn export-btn">EXPORT TO MICROCONTROLLER CODE</button>
-
-      <details class="help">
-        <summary>COMMANDS</summary>
-        <dl class="cmds">
-          <dt>forward 50</dt><dd>drive forward 50 cm</dd>
-          <dt>back 20</dt><dd>drive backward 20 cm</dd>
-          <dt>left 90</dt><dd>turn left 90 degrees</dd>
-          <dt>right 45</dt><dd>turn right 45 degrees</dd>
-          <dt>wait 1</dt><dd>stop the motors for 1 s</dd>
-          <dt>power 60</dt><dd>drive at 60% power from here on (10 to 100)</dd>
-          <dt>until-bump</dt><dd>drive forward until the bumper touches a wall</dd>
-          <dt>repeat 4 [ forward 50 right 90 ]</dt><dd>run the block 4 times</dd>
-          <dt>if wall-ahead [ left 90 ]</dt><dd>run the block if a wall is under 35 cm ahead</dd>
-          <dt>if bumped [ back 10 ]</dt><dd>run the block if the robot touched a wall since the last check</dd>
-          <dt>; my note</dt><dd>a comment, ignored</dd>
-        </dl>
-        <p class="units">Units: distances in cm, turns in degrees, time in seconds. Battery charge is in C (coulombs); the gauge shows it as a percentage.</p>
-        <p class="units">Keys: Ctrl+Enter runs the program. Esc closes the export window.</p>
-      </details>
+      <div class="left-tools">
+        <button id="commands-btn" type="button" class="btn secondary" aria-expanded="false" aria-controls="commands-pop">COMMANDS</button>
+        <button id="export" type="button" class="btn secondary" title="Turn this program into microcontroller code">Export code</button>
+        <div id="commands-pop" class="popover" role="dialog" aria-label="Commands" hidden>
+          <dl class="cmds">
+            <dt>forward 50</dt><dd>drive forward 50 cm</dd>
+            <dt>back 20</dt><dd>drive backward 20 cm</dd>
+            <dt>left 90</dt><dd>turn left 90 degrees</dd>
+            <dt>right 45</dt><dd>turn right 45 degrees</dd>
+            <dt>wait 1</dt><dd>stop the motors for 1 s</dd>
+            <dt>power 60</dt><dd>drive at 60% power from here on (10 to 100)</dd>
+            <dt>until-bump</dt><dd>drive forward until the bumper touches a wall</dd>
+            <dt>repeat 4 [ forward 50 right 90 ]</dt><dd>run the block 4 times</dd>
+            <dt>if wall-ahead [ left 90 ]</dt><dd>run the block if a wall is under 35 cm ahead</dd>
+            <dt>if bumped [ back 10 ]</dt><dd>run the block if the robot touched a wall since the last check</dd>
+            <dt>; my note</dt><dd>a comment, ignored</dd>
+          </dl>
+          <p class="units">Units: distances in cm, turns in degrees, time in seconds. Battery charge is in C (coulombs); the gauge shows it as a percentage.</p>
+          <p class="units">Keys: Ctrl+Enter runs the program. Esc closes this list and the export window.</p>
+        </div>
+      </div>
     </section>
 
     <section id="arena-panel" class="panel" aria-label="Arena">
       <div class="arena-head">
-        <h2>ARENA</h2>
         <label class="level-pick">LEVEL
           <select id="level"></select>
         </label>
-      </div>
-      <div id="seed-row" class="seed-row" hidden>
-        <label class="label" for="seed">SEED</label>
-        <input id="seed" type="number" min="1" max="150" step="1" value="1">
-        <button id="seed-prev" type="button" class="btn small" title="Previous seed (from 1 it wraps to 150)">PREV</button>
-        <button id="seed-next" type="button" class="btn small" title="Next seed (from 150 it wraps to 1)">NEXT</button>
-        <span id="seed-note" class="seed-note" role="status" aria-live="polite"></span>
+        <div id="seed-row" class="seed-row" hidden>
+          <label class="label" for="seed">SEED</label>
+          <input id="seed" type="number" min="1" max="150" step="1" value="1">
+          <button id="seed-prev" type="button" class="btn small" title="Previous seed (from 1 it wraps to 150)">PREV</button>
+          <button id="seed-next" type="button" class="btn small" title="Next seed (from 150 it wraps to 1)">NEXT</button>
+          <span id="seed-note" class="seed-note" role="status" aria-live="polite"></span>
+        </div>
       </div>
       <div class="objective-box">
         <p id="level-title" class="level-title"></p>
@@ -102,28 +100,39 @@
         <span><i class="sw goal"></i>goal</span>
         <span><i class="sw ray"></i>sensor ray</span>
         <span><i class="sw skid"></i>skid mark</span>
+        <span id="legend-ghost" hidden><i class="sw ghost"></i>suggested path</span>
       </div>
       <div id="status" class="status" role="status" aria-live="polite"></div>
       <div id="layout-chips" class="chips" hidden></div>
     </section>
 
-    <section id="info-panel" class="panel" aria-label="Telemetry and explanation">
-      <h2>TELEMETRY<span id="telemetry-layout" class="layout-tag"></span></h2>
-      <div class="screen">
-        <canvas id="graph" width="380" height="300" aria-label="Telemetry graph"></canvas>
+    <section id="info-panel" class="panel" aria-label="Diagnosis and telemetry">
+      <div class="tabs" role="tablist" aria-label="Right panel">
+        <button id="tab-diagnosis" type="button" class="tab" role="tab" aria-selected="true" aria-controls="panel-diagnosis">DIAGNOSIS</button>
+        <button id="tab-telemetry" type="button" class="tab" role="tab" aria-selected="false" aria-controls="panel-telemetry" tabindex="-1">TELEMETRY<span id="telemetry-layout" class="layout-tag"></span></button>
       </div>
-
-      <div class="battery">
-        <div class="battery-head">
-          <span class="label">BATTERY<span id="battery-layout" class="layout-tag"></span></span>
-          <span id="battery-pct" class="battery-pct">100%</span>
+      <div id="panel-diagnosis" class="tabpanel" role="tabpanel" aria-labelledby="tab-diagnosis">
+        <ol id="first-steps" class="first-steps">
+          <li>Write a program.</li>
+          <li>Press RUN.</li>
+          <li>If it fails, read the diagnosis.</li>
+        </ol>
+        <div id="result-panel" class="result-panel" hidden>
+          <h2 id="result-head">RESULT</h2>
+          <div id="why" class="why" aria-live="polite"></div>
         </div>
-        <div class="battery-bar"><div id="battery-fill" class="battery-fill"></div></div>
       </div>
-
-      <div id="result-panel" class="result-panel" hidden>
-        <h2 id="result-head">RESULT</h2>
-        <div id="why" class="why" aria-live="polite"></div>
+      <div id="panel-telemetry" class="tabpanel" role="tabpanel" aria-labelledby="tab-telemetry" hidden>
+        <div class="screen">
+          <canvas id="graph" width="380" height="300" aria-label="Telemetry graph"></canvas>
+        </div>
+        <div class="battery">
+          <div class="battery-head">
+            <span class="label">BATTERY<span id="battery-layout" class="layout-tag"></span></span>
+            <span id="battery-pct" class="battery-pct">100%</span>
+          </div>
+          <div class="battery-bar"><div id="battery-fill" class="battery-fill"></div></div>
+        </div>
       </div>
     </section>
   </main>
