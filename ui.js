@@ -183,7 +183,7 @@
         })
       };
     });
-    groups.push({ label: 'Challenge', options: [{ value: CHALLENGE_VALUE, label: 'Challenge mode (seeds 1 to 150)' }] });
+    groups.push({ label: 'Challenge', options: [{ value: CHALLENGE_VALUE, label: 'Challenge 1-150' }] });
     return groups;
   }
 
@@ -437,7 +437,7 @@
   }
 
   var ARENA_PAD = 14;        // CSS px between the canvas edge and the level drawing
-  var ARENA_MIN_H = 300;
+  var ARENA_MIN_H = 270;   // low enough that level 7's layout chips fit at 1366x768
 
   // Canvas height for the arena: tall enough to draw the level at the full column width,
   // but no taller (that would only add empty bands) and no taller than the space available.
@@ -1624,7 +1624,7 @@
     var screenRect = screen.getBoundingClientRect();
     var below = panel.getBoundingClientRect().bottom - screenRect.bottom;  // legend and status line
     var top = screenRect.top + (root.scrollY || 0);
-    var avail = (root.innerHeight || 900) - top - below - 24;
+    var avail = (root.innerHeight || 900) - top - below - 16;   // body bottom padding 12 px, borders
     var h = arenaHeight(w, app.level.width, app.level.height, avail);
     if (!app.arena || Math.abs(w - app.arena.w) > 0.5 || Math.abs(h - app.arena.h) > 0.5) {
       app.arena = setupCanvas(el.arena, w, h);

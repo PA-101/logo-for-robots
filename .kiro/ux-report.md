@@ -123,6 +123,20 @@ All 13 findings were fixed in one commit, in severity order. Each is checked by 
 - Task 47: after SUGGEST A FIX finds a fix, the suggested program is re-simulated with trail recording (`simulateRecorded`, simulator untouched) and drawn as a dashed light-green path, with a "suggested path" legend entry. It is cleared on APPLY FIX, UNDO, RESET, a new run and a level change. APPLY FIX and UNDO are unchanged.
 - Tests: `positionAt` interpolation, clamping, empty and bad input; on a real stall it is within 1 cm of the simulated position; `slipBar` text equals the explanation's numbers. Browser: `scripts/e2e-markers.js`, 9 of 9 (ring pixels appear on click and go on RESET, legend text matches the cause time, slip bar numbers, ghost pixels before APPLY FIX and gone after, no page scroll with a long diagnosis at 1366x768).
 
+## Step 4: visual audit
+
+- `scripts/audit.js` now covers the commands popover, a clicked cause marker and level 8 (bumper). It also flags vertical page scroll at windows 1300 px and wider, and skips canvases inside a hidden tab. That last one is a false alarm I removed from the audit: the graph is 0x0 only while TELEMETRY is not the selected tab. 15 states x 7 window configurations; contrast is checked at 7:1, stricter than the 4.5:1 asked for.
+- Before (commit 09da587, with that commit's own audit): 0 issues in 98 states. First after-run: 99 of 112 states had issues. Fixed:
+  1. False alarm on the hidden graph canvas (audit fix above).
+  2. The commands popover was wider than the left column: it is now as wide as the column.
+  3. Vertical page scroll at 1366x768 on level 7 (layout chips, 18 px over). The arena minimum height went from 300 to 270 px.
+  4. Vertical page scroll at 1920x1080 (2 px) and 1920x1080 at 125% zoom (5 px). Body padding is now the same at every width, and the arena reserves exactly the bottom padding and borders.
+- Final audit: 0 issues in 112 states, and no console errors.
+- Found by looking at screenshots, not by the audit:
+  1. On Challenge levels SEED, PREV and NEXT wrapped onto a second header row at 1366 px. I shortened the picker entry to "Challenge 1-150" and narrowed the picker and seed field, so the row fits (540 of 544 px). A browser check now asserts one row. It still wraps at 125% zoom.
+  2. The first PNG size reduction (128 colours, median cut) turned amber into red in the images, so warnings looked like failures. I redid it with 256 colours (fast octree), which keeps amber.
+- Screenshots: `docs/screenshots/ux2/before/` and `after/`, 4 configurations each, 7.3 MB.
+
 ## Test assertions replaced (requirement changes, not weakened)
 
 | File | Old assertion | New assertion | Reason |

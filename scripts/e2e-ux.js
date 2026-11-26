@@ -159,6 +159,8 @@ async function main() {
     const ends = await p.js(`(() => { const s = document.getElementById('seed'); s.value = '1'; s.dispatchEvent(new Event('change'));
       document.getElementById('seed-prev').click(); const a = s.value; document.getElementById('seed-next').click(); return [a, s.value]; })()`);
     check('seed: PREV at 1 wraps to 150 and NEXT wraps back to 1', ends[0] === '150' && ends[1] === '1', ends.join());
+    const row = await p.js("['level', 'seed', 'seed-prev', 'seed-next'].map((id) => Math.round(document.getElementById(id).getBoundingClientRect().top))");
+    check('challenge: LEVEL, SEED, PREV and NEXT sit in one header row', row.every((y) => Math.abs(y - row[0]) <= 2), row.join());
 
     // Jump-to: each loads its level and shows as active
     const jumps = await p.js(`(() => [...document.querySelectorAll('#shortcuts .btn')].map((b) => { b.click();

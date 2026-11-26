@@ -1,4 +1,4 @@
-﻿'use strict';
+'use strict';
 // Developer tool (Part 4 visual audit): screenshots of every screen state at several window sizes
 // and zoom levels, plus automatic layout checks in the page: horizontal scrollbars, overflowing
 // text, elements outside their panel, overlapping blocks, tiny or stretched canvases, text
@@ -33,7 +33,9 @@ const STATES = [
   { name: 'coach', hash: 'autorun&level=1&t=30&code=' + enc('forward 200\nright 90\nforward 50'), act: "document.querySelector('#coach button').click();", until: "!!document.querySelector('.coach-head')" },
   { name: 'export', hash: 'skipboot', act: "document.getElementById('export').click();", wait: 300 },
   { name: 'challenge', hash: 'skipboot&level=c150', act: "document.getElementById('hint-box').open = true;", wait: 200 },
-  { name: 'help-open', hash: 'skipboot', act: "document.querySelector('details.help').open = true;", wait: 200 },
+  { name: 'commands-open', hash: 'skipboot', act: "document.getElementById('commands-btn').click();", wait: 200 },
+  { name: 'marker', hash: 'autorun&level=1&t=30&code=' + enc('forward 400'), act: "document.querySelector('#why .cause').click();", wait: 300 },
+  { name: 'bumper-ready', hash: 'skipboot&level=8' },
   { name: 'long-program', hash: 'skipboot&code=' + enc(LONG) }
 ];
 
@@ -43,6 +45,8 @@ const CHECKS = `(() => {
   const vis = (el) => { const r = el.getBoundingClientRect(); const s = getComputedStyle(el); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none'; };
   const name = (el) => el.id ? '#' + el.id : el.tagName.toLowerCase() + (el.className && typeof el.className === 'string' ? '.' + el.className.trim().split(/\\s+/).join('.') : '');
   const de = document.documentElement;
+  // UX redesign R15: at desktop sizes (1300 px and wider) the page itself never scrolls.
+  if (window.innerWidth >= 1300 && de.scrollHeight > window.innerHeight + 1) issues.push('vertical page scroll: ' + de.scrollHeight + ' px in a ' + window.innerHeight + ' px window');
   if (de.scrollWidth > window.innerWidth + 1) issues.push('horizontal scroll: page ' + de.scrollWidth + ' px wide in a ' + window.innerWidth + ' px window');
   // overflowing text boxes (scrollable editors and the export code are allowed to scroll)
   const scrollers = new Set(['code', 'export-code', 'gutter']);
@@ -77,6 +81,7 @@ const CHECKS = `(() => {
   }
   // canvases: not tiny, not stretched
   document.querySelectorAll('canvas').forEach((c) => {
+    if (!vis(c)) return;   // the graph sits in a tab that may be hidden
     const r = c.getBoundingClientRect();
     if (r.width < 280 || r.height < 200) issues.push('canvas ' + name(c) + ' is small: ' + Math.round(r.width) + 'x' + Math.round(r.height));
     const dpr = window.devicePixelRatio || 1;
