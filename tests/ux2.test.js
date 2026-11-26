@@ -43,6 +43,23 @@ test('statusStrip counts slip events so far, so a slippy run never reads "no sli
   assert.ok(done.text.endsWith('|  GOAL  |  slips so far: ' + done.slips), done.text);
 });
 
+test('statusStrip with the root cause: the word agrees with DIAGNOSIS (ux-reviewer finding 1)', () => {
+  const exp = require('../explain.js');
+  const cases = [[1, 'forward 400', 'STALLED'], [1, 'wait 30', 'TIMEOUT'], [1, 'forward 50', 'STOPPED'],
+    [4, 'forward 450\nright 90\nforward 100\nright 90\nforward 450', 'SLIPPING'], [1, 'forward 200\nright 90\nforward 100', 'GOAL']];
+  for (const [id, text, want] of cases) {
+    const level = levels.getLevel(id);
+    const sim = runToEnd(level, parse(text).program);
+    const e = exp.explain({ result: sim.result, events: sim.events, state: sim.state, level });
+    const root = e.causes[0] ? e.causes[0].type : null;
+    assert.strictEqual(ux.statusStrip(sim.state, sim.events, sim.result, 'ended', C.STALL_TIME, root).word, want, text);
+  }
+  // forward 400 stalls first and only later drains the battery: without the root cause the
+  // word would be OUT OF BATTERY while DIAGNOSIS names the stall.
+  const sim = runToEnd(levels.getLevel(1), parse('forward 400').program);
+  assert.strictEqual(sim.result.reason, 'battery_flat');
+});
+
 test('statusStrip on real failures names the ending', () => {
   const words = [[1, 'forward 400'], [1, 'wait 30'], [1, 'forward 50']].map(([id, text]) => {
     const sim = runToEnd(levels.getLevel(id), parse(text).program);
@@ -232,7 +249,8 @@ test('the page has three zones in order, with the right controls in each', () =>
   const steps = html.slice(at('id="first-steps"'), html.indexOf('</ol>', at('id="first-steps"')));
   assert.deepStrictEqual([...steps.matchAll(/<li>([^<]+)<\/li>/g)].map((m) => m[1]),
     ['Write a program.', 'Press RUN.', 'If it fails, read the diagnosis.']);
-  for (const id of ['graph', 'battery-fill']) assert.ok(at('id="' + id + '"') > at('id="panel-telemetry"'), id + ' in TELEMETRY');
+  for (const id of ['graph', 'battery-fill', 'telemetry-detail']) assert.ok(at('id="' + id + '"') > at('id="panel-telemetry"'), id + ' in TELEMETRY');
+  // Task 39: the detailed numbers (speed, current, sensor, power) moved from under the arena into TELEMETRY.
   for (const id of ['result-panel', 'why']) {
     const i = at('id="' + id + '"');
     assert.ok(i > at('id="panel-diagnosis"') && i < at('id="panel-telemetry"'), id + ' in DIAGNOSIS');

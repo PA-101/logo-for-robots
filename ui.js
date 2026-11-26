@@ -241,7 +241,11 @@
   // ---- status line (R15.2) ----------------------------------------------
   // The one line under the arena: time, one state word, and slips so far in this run.
   // phase: 'ready' (before a run), 'running', or 'ended'.
-  function statusStrip(state, events, result, phase, stallTime) {
+  // rootType (optional): the root cause type from explain(). When given, a failed run's word
+  // names that cause, so the status line and DIAGNOSIS never disagree (for example a stall that
+  // later drained the battery reads STALLED, not OUT OF BATTERY).
+  var ROOT_WORD = { stall: 'STALLED', slip: 'SLIPPING', battery_flat: 'OUT OF BATTERY', timeout: 'TIMEOUT', bump_timeout: 'STOPPED', program_ended: 'STOPPED' };
+  function statusStrip(state, events, result, phase, stallTime, rootType) {
     var st = state || {};
     var evs = Array.isArray(events) ? events : [];
     var slips = 0, stalled = false;
@@ -257,6 +261,7 @@
     } else {
       var r = (result && result.reason) || '';
       word = result && result.status === 'pass' ? 'GOAL'
+        : ROOT_WORD[rootType] ? ROOT_WORD[rootType]
         : r === 'battery_flat' ? 'OUT OF BATTERY'
         : r === 'timeout' ? 'TIMEOUT'
         : stalled ? 'STALLED' : 'STOPPED';
@@ -676,6 +681,7 @@
     lockEditor(false);
     app.verdictLine = null;
     app.combined = null;
+    app.rootType = null;
     el.status.setAttribute('data-verdict', '');
     setGuide();
     selectTab(tabForState('ready', app.tab));
@@ -796,6 +802,7 @@
     var layoutName = combined.chips[combined.focus].name;
     // One explanation feeds both the status line and the panel.
     var exp = L.explain.explain({ result: sim.result, events: sim.events, state: sim.state, level: level });
+    app.rootType = exp.causes && exp.causes[0] ? exp.causes[0].type : null;   // status word follows DIAGNOSIS
     var line = statusLine(exp, L.explain.fmt);
     if (combined.multi && !combined.pass) line.text = line.text.replace(/^FAIL: /, 'FAIL: layout ' + layoutName + ': ');
     if (combined.multi && combined.pass) line.text = line.text.replace(/^PASS: /, 'PASS on all ' + combined.chips.length + ' layouts. Slowest, layout ' + layoutName + ': ');
@@ -881,9 +888,15 @@
   var STATUS_KIND = { GOAL: 'pass', SLIPPING: 'warn', STALLED: 'fail', 'OUT OF BATTERY': 'fail', TIMEOUT: 'fail', STOPPED: 'fail' };
   function updateReadout() {
     var phase = app.running ? 'running' : app.ended ? 'ended' : 'ready';
-    var s = statusStrip(app.sim.state, app.sim.events, app.sim.result, phase, C.STALL_TIME);
-    if (el.status.textContent === s.text) return;
-    setStatus(STATUS_KIND[s.word] || '', s.text);
+    var s = statusStrip(app.sim.state, app.sim.events, app.sim.result, phase, C.STALL_TIME, phase === 'ended' ? app.rootType : null);
+    if (el.status.textContent !== s.text) setStatus(STATUS_KIND[s.word] || '', s.text);
+    // The detailed numbers live in the TELEMETRY tab, not under the arena.
+    if (!el.panelTelemetry.hidden) {
+      var st = app.sim.state, f = L.explain.fmt;
+      var detail = 'speed ' + f(Math.abs(st.v), 2) + ' m/s   current ' + f(st.current, 2) + ' A\n' +
+        'sensor ' + f(st.sensor, 2) + ' m   power ' + f((st.power || 1) * 100, 0) + '%' + (st.bumper ? '   BUMPER PRESSED' : '');
+      if (el.teleDetail.textContent !== detail) el.teleDetail.textContent = detail;
+    }
   }
 
   // ---- main loop --------------------------------------------------------
@@ -1684,6 +1697,7 @@
     el.tabTelemetry = $('tab-telemetry');
     el.panelDiagnosis = $('panel-diagnosis');
     el.panelTelemetry = $('panel-telemetry');
+    el.teleDetail = $('telemetry-detail');
     app.tab = 'diagnosis';
 
     var opts = hashOptions();
