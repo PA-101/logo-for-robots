@@ -279,9 +279,48 @@
   // Starter text for a level: the passing example on level 1, otherwise the title and objective
   // as comments (comments alone are "nothing to run", so this never runs a hidden solution).
   function starterProgram(level) {
-    if (!level || (level.chapter !== 'challenge' && level.id === 1)) return EXAMPLE_PROGRAM;
+    if (!level) return EXAMPLE_PROGRAM;
     var v = objectiveView(level);
-    return '; ' + v.title + '\n; Goal: ' + v.objective + '\n; Type your commands below, then press RUN.\n';
+    var body = buggyStarter(level);
+    return '; starter: has a small bug\n; ' + v.title + '\n; Goal: ' + v.objective + '\n' + (body ? body + '\n' : '');
+  }
+
+  // The level's reference program with the number of its last numeric command reduced, so the
+  // first Run fails (R15.5). Distances and waits are halved, turns lose 45 degrees; if that still
+  // passes every layout, a quarter is tried, then 1. Returns '' if no reduction fails.
+  function buggyStarter(level) {
+    try {
+      var ref = level && typeof level.reference === 'string' ? level.reference : '';
+      var re = /\b(forward|back|left|right|wait)\s+(\d+(?:\.\d+)?)/g, m, cmds = [];
+      while ((m = re.exec(ref))) cmds.push({ index: m.index, cmd: m[1], num: Number(m[2]), len: m[0].length });
+      var mods = starterMods();
+      var layouts = level.chapter !== 'challenge' && mods.levels.getLayouts
+        ? mods.levels.getLayouts(level.id) : [level];
+      if (!layouts || !layouts.length) layouts = [level];
+      // The last numeric command first. On a few generated levels the robot already reaches the
+      // goal before that command runs, so then the command before it is tried, and so on.
+      for (var c = cmds.length - 1; c >= 0; c--) {
+        var last = cmds[c];
+        var turn = last.cmd === 'left' || last.cmd === 'right';
+        var tries = turn
+          ? [last.num - 45, Math.round(last.num / 4), 1]
+          : [Math.round(last.num / 2), Math.round(last.num / 4), 1];
+        for (var i = 0; i < tries.length; i++) {
+          var n = Math.max(1, tries[i]);
+          if (n >= last.num) continue;
+          var text = ref.slice(0, last.index) + last.cmd + ' ' + n + ref.slice(last.index + last.len);
+          var parsed = mods.lang.parse(text);
+          if (!parsed.ok) continue;
+          var allPass = layouts.every(function (l) { return mods.sim.runToEnd(l, parsed.program).result.status === 'pass'; });
+          if (!allPass) return text;
+        }
+      }
+    } catch (e) { /* fall through */ }
+    return '';
+  }
+  function starterMods() {
+    if (typeof module !== 'undefined') return { lang: require('./lang.js'), sim: require('./sim.js'), levels: require('./levels.js') };
+    return { lang: root.LFR.lang, sim: root.LFR.sim, levels: root.LFR.levels };
   }
 
   // A small wrapper around localStorage. Every access is inside try/catch: storage can be
@@ -371,6 +410,7 @@
     levelKeyString: levelKeyString,
     statusStrip: statusStrip,
     floorLegend: floorLegend,
+    buggyStarter: buggyStarter,
     starterProgram: starterProgram,
     createStore: createStore,
     seedInput: seedInput,

@@ -473,21 +473,25 @@ test('property: diffWindow never drops a changed line and keeps line order', () 
 // ---- UX pass helpers ---------------------------------------------------------------
 const ux = require('../ui.js');
 
-test('levelKeyString and starterProgram: level 1 keeps the passing example; others start with the objective as comments', () => {
+// UX redesign R15.5 replaced "level 1 keeps the passing example; others are comment-only" with
+// "every level starts with a runnable starter that has a small bug" (see .kiro/ux-report.md).
+test('levelKeyString and starterProgram: every level starts with the objective as comments and a runnable, failing starter', () => {
   assert.strictEqual(ux.levelKeyString(levelsMod.getLevel(4)), '4');
   const ch = Object.assign(levelsMod.buildLevel(genMod.generate(75)), { seed: 75, chapter: 'challenge' });
   assert.strictEqual(ux.levelKeyString(ch), 'c75');
-  assert.strictEqual(ux.starterProgram(levelsMod.getLevel(1)), EXAMPLE_PROGRAM);
+  assert.strictEqual(ux.starterProgram(levelsMod.getLevel(1)),
+    '; starter: has a small bug\n; Level 1: First Steps\n; Goal: ' + levelsMod.getLevel(1).objective + '\nforward 200\nright 90\nforward 50\n');
   for (const id of [2, 4, 7, 9]) {
     const level = levelsMod.getLevel(id);
     const s = ux.starterProgram(level);
-    assert.ok(s.startsWith('; Level ' + id + ': '), s);
+    assert.ok(s.startsWith('; starter: has a small bug\n; Level ' + id + ': '), s);
     assert.ok(s.includes('; Goal: ' + level.objective), s);
     const p = parse(s);
-    assert.strictEqual(p.ok, false, 'a comment-only starter never runs a hidden solution');
-    assert.strictEqual(p.errors[0].line, 0);
+    assert.strictEqual(p.ok, true, 'the starter runs');
+    const statuses = levelsMod.getLayouts(id).map((l) => runToEnd(l, p.program).result.status);
+    assert.ok(statuses.includes('fail'), 'the first Run fails: ' + statuses);
   }
-  assert.ok(ux.starterProgram(ch).startsWith('; Challenge 75 (seed 75)'));
+  assert.ok(ux.starterProgram(ch).startsWith('; starter: has a small bug\n; Challenge 75 (seed 75)'));
 });
 
 test('createStore: remembers programs per level and the last level, and survives broken storage', () => {

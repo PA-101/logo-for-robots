@@ -1,4 +1,4 @@
-﻿'use strict';
+'use strict';
 // UX redesign (R15): pure helpers.
 const test = require('node:test');
 const assert = require('node:assert');
@@ -129,4 +129,57 @@ test('floorLegend: the legend names the floor the arena draws', () => {
     const want = lvl.slick.length === 0 ? null : lvl.slickMu < 0.2 ? 'ice' : 'slick floor';
     assert.strictEqual(ux.floorLegend(lvl), want, 'seed ' + seed);
   }
+});
+
+// ---- task 41: runnable starters with a small bug ----------------------------------
+
+const coachMod = require('../coach.js');
+function starterCase(level, layouts) {
+  const s = ux.starterProgram(level);
+  const lines = s.split('\n');
+  assert.strictEqual(lines[0], '; starter: has a small bug');
+  const v = ux.objectiveView(level);
+  assert.strictEqual(lines[1], '; ' + v.title);
+  assert.strictEqual(lines[2], '; Goal: ' + v.objective);
+  // The code is the reference with exactly one number made smaller.
+  const code = lines.slice(3).filter((l) => l.trim()).join('\n');
+  const a = level.reference.split(/(\d+(?:\.\d+)?)/), b = code.split(/(\d+(?:\.\d+)?)/);
+  assert.strictEqual(a.length, b.length, 'same shape as the reference');
+  const diffs = a.map((x, i) => [x, b[i]]).filter(([x, y]) => x !== y);
+  assert.strictEqual(diffs.length, 1, 'one number changed: ' + code);
+  assert.ok(Number(diffs[0][1]) < Number(diffs[0][0]) && Number(diffs[0][1]) >= 1, 'reduced: ' + diffs[0]);
+  const p = parse(s);
+  assert.ok(p.ok, 'parses');
+  const results = layouts.map((l) => runToEnd(l, p.program).result.status);
+  assert.ok(results.includes('fail'), 'the first Run fails: ' + results);
+  const fix = coachMod.coach(layouts.length > 1 ? layouts : layouts[0], s);
+  assert.ok(fix.found, 'the coach fixes it: ' + fix.explanation);
+  const fixed = parse(fix.program).program;
+  assert.ok(layouts.every((l) => runToEnd(l, fixed).result.status === 'pass'), 'the fix passes every layout');
+  return diffs[0];
+}
+
+test('levels 1 to 9: the starter has a small bug, fails on the first Run, and the coach fixes it', () => {
+  for (let id = 1; id <= 9; id++) {
+    const level = levels.getLevel(id);
+    const d = starterCase(level, levels.getLayouts(id));
+    // The last numeric command of the reference is the one that changed.
+    const nums = level.reference.match(/\d+(?:\.\d+)?/g);
+    assert.strictEqual(d[0], nums[nums.length - 1], 'level ' + id + ' changes its last number');
+  }
+});
+
+test('every one of the 150 seeds gets a failing starter', () => {
+  for (let seed = 1; seed <= 150; seed++) {
+    const level = Object.assign(levels.buildLevel(gen.generate(seed)), { seed, chapter: 'challenge' });
+    const body = ux.buggyStarter(level);
+    assert.ok(body, 'seed ' + seed);
+    assert.strictEqual(runToEnd(level, parse(body).program).result.status, 'fail', 'seed ' + seed);
+  }
+});
+
+test('buggyStarter never throws and returns empty text when there is nothing to reduce', () => {
+  assert.strictEqual(ux.buggyStarter(null), '');
+  assert.strictEqual(ux.buggyStarter({ reference: 'until-bump' }), '');
+  assert.strictEqual(ux.buggyStarter({ reference: 42 }), '');
 });

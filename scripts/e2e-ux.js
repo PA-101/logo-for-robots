@@ -36,7 +36,7 @@ async function main() {
     await shot('running');
     await p.waitFor(done, 30000);
     const firstResult = await p.js("document.getElementById('status').dataset.verdict");
-    check('first run of the starter passes', /^PASS/.test(firstResult), firstResult);
+    check('first run of the starter fails (it has a small bug)', /^FAIL/.test(firstResult), firstResult);
     check('lock message cleared after the run', (await p.js("document.getElementById('messages').textContent")) === '');
 
     // Level switching: no stale result, starter with the objective, then the program is remembered
@@ -49,7 +49,7 @@ async function main() {
       note: document.getElementById('layout-note').textContent, tag: document.getElementById('telemetry-layout').textContent,
       jump: [...document.querySelectorAll('#shortcuts .btn.active')].map((b) => b.textContent) }))()`);
     check('switch: result, chips and layout tag reset', /^t 0\.0 s  \|  READY  \|  slips so far: 0$/.test(sw.status) && sw.panel && sw.chips && sw.tag === '', JSON.stringify(sw).slice(0, 120));
-    check('switch: editor shows the new level starter', sw.code.startsWith('; Level 7: Dark Corridor') && sw.code.includes('; Goal: '), sw.code.split('\n')[0]);
+    check('switch: editor shows the new level starter', sw.code.startsWith('; starter: has a small bug\n; Level 7: Dark Corridor') && sw.code.includes('; Goal: ') && sw.code.includes('until-bump'), sw.code.split('\n')[0]);
     check('layouts explained before the run', /3 layouts \(A, B, C\)/.test(sw.note), sw.note);
     check('jump-to: active button follows the level', sw.jump.join() === 'BUMPERS', sw.jump.join());
     await shot('after-switch');
