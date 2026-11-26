@@ -1,4 +1,4 @@
-﻿'use strict';
+'use strict';
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
@@ -74,9 +74,11 @@ test('the example program loaded at start parses and passes level 1', () => {
 
 test('page has every element the UI needs', () => {
   for (const id of ['boot', 'boot-text', 'code', 'gutter', 'run', 'reset', 'messages', 'level', 'level-hint',
-    'arena', 'graph', 'status', 'readout', 'battery-fill', 'battery-pct', 'why', 'result-panel', 'result-head']) {
+    'arena', 'graph', 'status', 'legend-floor', 'battery-fill', 'battery-pct', 'why', 'result-panel', 'result-head']) {
     assert.ok(new RegExp('id="' + id + '"').test(html), 'missing #' + id);
   }
+  // UX redesign R15.2: one status line under the arena, no second readout competing with it.
+  assert.ok(!/id="readout"/.test(html), 'the second readout is gone');
   for (const s of SPEEDS) assert.ok(html.includes('data-speed="' + s + '"'), 'speed button ' + s);
   // Part 1a (user request): the demo-battery note moved from the UI to the README's Known limitations.
   assert.ok(!/battery scaled for demo/i.test(html), 'the label is gone from the page');

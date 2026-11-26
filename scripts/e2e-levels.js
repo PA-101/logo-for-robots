@@ -28,10 +28,10 @@ async function main() {
       const text = program !== undefined ? program
         : await page.js(`(() => { const k = ${JSON.stringify(String(key))}; return k[0] === 'c' ? LFR.gen.generate(+k.slice(1)).reference : LFR.levels.getLevel(+k).reference; })()`);
       await page.js(`(() => { const c = document.getElementById('code'); c.value = ${JSON.stringify(text)}; c.dispatchEvent(new Event('input')); document.getElementById('run').click(); })()`);
-      await page.waitFor("/^(PASS|FAIL)/.test(document.getElementById('status').textContent) && !document.getElementById('run').disabled", 60000);
+      await page.waitFor("/^(PASS|FAIL)/.test(document.getElementById('status').dataset.verdict) && !document.getElementById('run').disabled", 60000);
       const info = await page.js(`(() => ({
         title: document.getElementById('level-title').textContent,
-        status: document.getElementById('status').textContent,
+        status: document.getElementById('status').dataset.verdict,
         heading: document.getElementById('result-panel').hidden ? '(hidden)' : document.getElementById('result-head').textContent,
         chips: [...document.querySelectorAll('#layout-chips .chip')].map((c) => c.textContent)
       }))()`);
@@ -48,8 +48,8 @@ async function main() {
     const failIndex = fixed.chips.findIndex((c) => /FAIL/.test(c));
     if (failIndex >= 0) {
       await page.js(`document.querySelectorAll('#layout-chips .chip')[${failIndex}].click()`);
-      await page.waitFor("/^(PASS|FAIL)/.test(document.getElementById('status').textContent) && !document.getElementById('run').disabled", 60000);
-      const replay = await page.js(`(() => ({ status: document.getElementById('status').textContent,
+      await page.waitFor("/^(PASS|FAIL)/.test(document.getElementById('status').dataset.verdict) && !document.getElementById('run').disabled", 60000);
+      const replay = await page.js(`(() => ({ status: document.getElementById('status').dataset.verdict,
         shown: [...document.querySelectorAll('#layout-chips .chip')].findIndex((c) => c.classList.contains('shown')) }))()`);
       await page.shot(path.join(OUT, 'bumpers-7-replay.png'));
       results.push({ name: 'bumpers-7-replay', status: replay.status, shownChip: replay.shown, expected: failIndex });

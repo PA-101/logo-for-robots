@@ -1,4 +1,4 @@
-﻿(function (root) {
+(function (root) {
   'use strict';
 
   // The only file that touches the DOM. Pure helpers at the top are exported for Node tests;
@@ -234,6 +234,40 @@
     return out;
   }
 
+  // ---- status line (R15.2) ----------------------------------------------
+  // The one line under the arena: time, one state word, and slips so far in this run.
+  // phase: 'ready' (before a run), 'running', or 'ended'.
+  function statusStrip(state, events, result, phase, stallTime) {
+    var st = state || {};
+    var evs = Array.isArray(events) ? events : [];
+    var slips = 0, stalled = false;
+    for (var i = 0; i < evs.length; i++) {
+      if (!evs[i]) continue;
+      if (evs[i].type === 'slip') slips++;
+      if (evs[i].type === 'stall') stalled = true;
+    }
+    var word;
+    if (phase === 'ready') word = 'READY';
+    else if (phase === 'running') {
+      word = (st.stallTime || 0) >= (stallTime || 0.5) ? 'STALLED' : (st.slipL || st.slipR) ? 'SLIPPING' : 'RUNNING';
+    } else {
+      var r = (result && result.reason) || '';
+      word = result && result.status === 'pass' ? 'GOAL'
+        : r === 'battery_flat' ? 'OUT OF BATTERY'
+        : r === 'timeout' ? 'TIMEOUT'
+        : stalled ? 'STALLED' : 'STOPPED';
+    }
+    var t = typeof st.t === 'number' && isFinite(st.t) ? st.t : 0;
+    return { word: word, slips: slips, text: 't ' + t.toFixed(1) + ' s  |  ' + word + '  |  slips so far: ' + slips };
+  }
+
+  // Legend word for the level's slippery floor: 'ice' (grip below 0.2), 'slick floor', or null
+  // when the level has none, so the legend never names a floor the arena does not draw.
+  function floorLegend(level) {
+    if (!level || !Array.isArray(level.slick) || level.slick.length === 0) return null;
+    return typeof level.slickMu === 'number' && level.slickMu < 0.2 ? 'ice' : 'slick floor';
+  }
+
   // ---- UX helpers (pure) -------------------------------------------------
 
   // Storage key for a built level: '1' to '9', or 'c75' for a challenge seed.
@@ -335,6 +369,8 @@
     exportView: exportView,
     shortcutList: shortcutList,
     levelKeyString: levelKeyString,
+    statusStrip: statusStrip,
+    floorLegend: floorLegend,
     starterProgram: starterProgram,
     createStore: createStore,
     seedInput: seedInput,
@@ -365,7 +401,7 @@
   var COLORS = {
     bg: '#030603', grid: '#0c2412', wallFill: '#0f3d1c', wallEdge: '#33ff66',
     fg: '#33ff66', dim: '#1a7a33', warn: '#ffb000', fail: '#ff3b30',
-    slick: '#0d2e3a', slickLine: '#1d5f75', goal: 'rgba(51,255,102,0.16)'
+    slick: '#0d2e3a', slickLine: '#1d5f75', iceLine: '#5fb8d0', goal: 'rgba(51,255,102,0.16)'
   };
 
   var $ = function (id) { return document.getElementById(id); };
@@ -489,6 +525,10 @@
     el.hint.textContent = app.level.hint || '';
     el.layoutNote.textContent = layoutNote(app.level);
     el.layoutNote.hidden = !el.layoutNote.textContent;
+    var floor = floorLegend(app.level);
+    $('legend-floor').hidden = !floor;
+    $('legend-floor-text').textContent = floor || '';
+    $('legend-floor-sw').className = 'sw ' + (floor === 'ice' ? 'ice' : 'slick');
     el.seedNote.textContent = '';
     app.levelKey = levelKeyString(app.level);
     app.store.setLastLevel(app.levelKey);
@@ -528,7 +568,8 @@
     if (el.chips) renderChips(null);
     setLayoutLabels('');
     lockEditor(false);
-    setStatus('', 'READY. Press RUN.');
+    app.verdictLine = null;
+    el.status.setAttribute('data-verdict', '');
     renderWhy(null);
     updateReadout();
     draw();
@@ -544,8 +585,12 @@
     var parsed = L.lang.parse(el.code.value);
     if (!parsed.ok) {
       showErrors(parsed.errors);
+      // The headline goes above the line-numbered errors; the status line stays time/state/slips.
       var pe = parseErrorStatus(parsed.errors);
-      setStatus(pe.kind, pe.text);
+      var head = document.createElement('div');
+      head.className = 'error headline';
+      head.textContent = pe.text;
+      el.messages.insertBefore(head, el.messages.firstChild);
       return false;
     }
     var count = L.lang.countCommands(parsed.program);
@@ -559,7 +604,7 @@
     app.running = true;
     app.lastTime = 0;
     lockEditor(true);
-    setStatus('', 'RUNNING...');
+    updateReadout();
     return true;
   }
 
@@ -639,7 +684,10 @@
     var line = statusLine(exp, L.explain.fmt);
     if (combined.multi && !combined.pass) line.text = line.text.replace(/^FAIL: /, 'FAIL: layout ' + layoutName + ': ');
     if (combined.multi && combined.pass) line.text = line.text.replace(/^PASS: /, 'PASS on all ' + combined.chips.length + ' layouts. Slowest, layout ' + layoutName + ': ');
-    setStatus(line.kind, line.text);
+    // The verdict sentence heads the result panel; the status line stays time/state/slips.
+    app.verdictLine = { kind: line.kind, text: line.text.replace(/ See "Why did it fail\?"$/, '') };
+    el.status.setAttribute('data-verdict', app.verdictLine.text);   // for the browser check scripts
+    updateReadout();
     renderChips(combined);
     setLayoutLabels(combined.multi ? layoutName : '');
     app.combined = combined;
@@ -681,16 +729,13 @@
     el.status.appendChild(span);
   }
 
+  // The one status line under the arena (R15.2): time, one state word, slips so far.
+  var STATUS_KIND = { GOAL: 'pass', SLIPPING: 'warn', STALLED: 'fail', 'OUT OF BATTERY': 'fail', TIMEOUT: 'fail', STOPPED: 'fail' };
   function updateReadout() {
-    var st = app.sim.state;
-    var f = L.explain.fmt;
-    var slip = st.slipL && st.slipR ? 'BOTH WHEELS' : st.slipL ? 'LEFT WHEEL' : st.slipR ? 'RIGHT WHEEL' : 'no';
-    el.readout.textContent =
-      't ' + f(st.t, 1) + ' s   speed ' + f(Math.abs(st.v), 2) + ' m/s   current ' + f(st.current, 2) +
-      ' A   battery ' + f(st.Vt, 2) + ' V\n' +
-      'sensor ' + f(st.sensor, 2) + ' m   wall-ahead ' + (st.sensor < C.WALL_AHEAD_DIST ? 'YES' : 'no') +
-      '   slip ' + slip + '   power ' + f((st.power || 1) * 100, 0) + '%' +
-      (st.bumper ? '   BUMPER' : '') + (st.stallTime >= C.STALL_TIME ? '   STALLED' : '');
+    var phase = app.running ? 'running' : app.ended ? 'ended' : 'ready';
+    var s = statusStrip(app.sim.state, app.sim.events, app.sim.result, phase, C.STALL_TIME);
+    if (el.status.textContent === s.text) return;
+    setStatus(STATUS_KIND[s.word] || '', s.text);
   }
 
   // ---- main loop --------------------------------------------------------
@@ -742,7 +787,8 @@
       ctx.beginPath();
       ctx.rect(r.x, r.y, r.w, r.h);
       ctx.clip();
-      ctx.strokeStyle = COLORS.slickLine;
+      // Ice uses a lighter hatch so it matches the "ice" legend entry.
+      ctx.strokeStyle = floorLegend(lvl) === 'ice' ? COLORS.iceLine : COLORS.slickLine;
       ctx.lineWidth = 2 * px;
       ctx.beginPath();
       for (var d = -r.h; d < r.w; d += 0.06) { ctx.moveTo(r.x + d, r.y); ctx.lineTo(r.x + d + r.h, r.y + r.h); }
@@ -1078,6 +1124,12 @@
     if (!view.visible) return;
     el.resultHead.textContent = view.heading;
     el.resultPanel.className = 'result-panel ' + view.kind;
+    if (view.kind === 'fail' && app.verdictLine && app.verdictLine.kind === 'fail') {
+      var verdict = document.createElement('p');
+      verdict.className = 'verdict fail';
+      verdict.textContent = app.verdictLine.text;
+      box.appendChild(verdict);
+    }
     if (view.kind === 'pass') {
       var line = document.createElement('p');
       line.className = 'verdict pass';
@@ -1316,12 +1368,12 @@
   }
 
   // Sizes the arena canvas to the column width and the free space down to the bottom of
-  // the window, keeping room for the legend, status and readout below it.
+  // the window, keeping room for the legend and status line below it.
   function sizeArena() {
     var screen = el.arena.parentNode, panel = $('arena-panel');
     var w = screen.clientWidth || 600;
     var screenRect = screen.getBoundingClientRect();
-    var below = panel.getBoundingClientRect().bottom - screenRect.bottom;  // legend, status, readout
+    var below = panel.getBoundingClientRect().bottom - screenRect.bottom;  // legend and status line
     var top = screenRect.top + (root.scrollY || 0);
     var avail = (root.innerHeight || 900) - top - below - 24;
     var h = arenaHeight(w, app.level.width, app.level.height, avail);
@@ -1357,7 +1409,7 @@
 
   // ---- wiring -------------------------------------------------------------
   function init() {
-    ['code', 'gutter', 'run', 'reset', 'messages', 'level', 'arena', 'graph', 'status', 'readout', 'why']
+    ['code', 'gutter', 'run', 'reset', 'messages', 'level', 'arena', 'graph', 'status', 'why']
       .forEach(function (id) { el[id] = $(id); });
     el.hint = $('level-hint');
     el.resultPanel = $('result-panel');

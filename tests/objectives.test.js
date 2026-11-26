@@ -45,7 +45,11 @@ test('every generated level has the same, and its text matches the level', () =>
     if (d.facts.slickPatches) assert.ok(slick && d.seed < 91 && d.title.includes('slick patch'), label);
     if (!slick) assert.ok(!/patch/.test(d.title), label + ': no patches mentioned without slick floor');
     const metres = d.reference.match(/^forward (\d+)$/gm).reduce((a, l) => a + Number(l.split(' ')[1]) / 100, 0);
-    assert.ok(d.objective.includes(metres.toFixed(1) + ' m corridor'), label + ': ' + d.objective + ' vs ' + metres);
+    // UX redesign R15: a route with turns is a "winding path"; only a turn-free route is a corridor.
+    const want = turnLines.length > 0
+      ? 'Follow a winding path of ' + metres.toFixed(1) + ' m to the goal.'
+      : 'Drive down a straight ' + metres.toFixed(1) + ' m corridor to the goal.';
+    assert.strictEqual(d.objective, want, label + ': ' + d.objective + ' vs ' + metres);
     assert.ok(!/\ba 8|\ba 11\.|\ba 18\./.test(d.objective), label + ': article: ' + d.objective);
   }
 });

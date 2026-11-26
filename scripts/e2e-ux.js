@@ -1,4 +1,4 @@
-﻿'use strict';
+'use strict';
 // Developer tool: browser checks for the UX flows (first run, level switching, persistence,
 // apply and undo, dialog focus, seeds, jump-to, empty program, resize and freeze mid-run,
 // blocked storage). Prints one line per check and exits 1 if any fails.
@@ -11,7 +11,7 @@ const OUT = process.argv[2] || path.join(os.tmpdir(), 'lfr-e2e-ux');
 const W = Number(process.argv[3]) || 1366, H = Number(process.argv[4]) || 768;
 const results = [];
 const check = (name, ok, detail) => { results.push({ name, ok: !!ok, detail }); };
-const done = "/^(PASS|FAIL)/.test(document.getElementById('status').textContent) && !document.getElementById('run').disabled";
+const done = "/^(PASS|FAIL)/.test(document.getElementById('status').dataset.verdict) && !document.getElementById('run').disabled";
 
 async function key(p, k, mods) {
   const codes = { Tab: 9, Enter: 13, Escape: 27 };
@@ -35,7 +35,7 @@ async function main() {
     check('running: the lock is explained', lock.ro && /locked while the robot runs/.test(lock.msg), lock.msg);
     await shot('running');
     await p.waitFor(done, 30000);
-    const firstResult = await p.js("document.getElementById('status').textContent");
+    const firstResult = await p.js("document.getElementById('status').dataset.verdict");
     check('first run of the starter passes', /^PASS/.test(firstResult), firstResult);
     check('lock message cleared after the run', (await p.js("document.getElementById('messages').textContent")) === '');
 
@@ -48,7 +48,7 @@ async function main() {
       chips: document.getElementById('layout-chips').hidden, code: document.getElementById('code').value,
       note: document.getElementById('layout-note').textContent, tag: document.getElementById('telemetry-layout').textContent,
       jump: [...document.querySelectorAll('#shortcuts .btn.active')].map((b) => b.textContent) }))()`);
-    check('switch: result, chips and layout tag reset', sw.status === 'READY. Press RUN.' && sw.panel && sw.chips && sw.tag === '', JSON.stringify(sw).slice(0, 120));
+    check('switch: result, chips and layout tag reset', /^t 0\.0 s  \|  READY  \|  slips so far: 0$/.test(sw.status) && sw.panel && sw.chips && sw.tag === '', JSON.stringify(sw).slice(0, 120));
     check('switch: editor shows the new level starter', sw.code.startsWith('; Level 7: Dark Corridor') && sw.code.includes('; Goal: '), sw.code.split('\n')[0]);
     check('layouts explained before the run', /3 layouts \(A, B, C\)/.test(sw.note), sw.note);
     check('jump-to: active button follows the level', sw.jump.join() === 'BUMPERS', sw.jump.join());
@@ -75,8 +75,8 @@ async function main() {
     // Empty program
     await p.js(type(''));
     await p.js("document.getElementById('run').click()");
-    const empty = await p.js("document.getElementById('status').textContent");
-    check('empty program: status says nothing to run', empty === 'NOTHING TO RUN. Type a command, for example forward 50.', empty);
+    const empty = await p.js("document.querySelector('#messages .headline').textContent");
+    check('empty program: the message says nothing to run', empty === 'NOTHING TO RUN. Type a command, for example forward 50.', empty);
 
     // Apply and undo
     await p.js("document.querySelector('[data-speed=\"4\"]').click()");
@@ -88,7 +88,7 @@ async function main() {
     await p.js("document.querySelector('#coach .btn.primary').click()");
     const ap = await p.js(`(() => ({ status: document.getElementById('status').textContent, panel: document.getElementById('result-panel').hidden,
       code: document.getElementById('code').value, msg: document.getElementById('messages').textContent, undo: !!document.getElementById('undo-fix') }))()`);
-    check('apply: old result cleared', ap.status === 'READY. Press RUN.' && ap.panel, ap.status);
+    check('apply: old result cleared', /^t 0\.0 s  \|  READY  \|  slips so far: 0$/.test(ap.status) && ap.panel, ap.status);
     check('apply: fix in the editor with UNDO', ap.code === 'forward 200\nright 90\nforward 100' && ap.undo && /Fix applied to line 3/.test(ap.msg), ap.msg);
     await shot('after-apply');
     await p.js("document.getElementById('undo-fix').click()");
@@ -136,7 +136,7 @@ async function main() {
     const w0 = await p.js("document.getElementById('arena').getBoundingClientRect().width");
     await p.send('Emulation.setDeviceMetricsOverride', { width: 1100, height: 720, deviceScaleFactor: 1, mobile: false });
     await p.waitFor(done, 30000);
-    const mid = await p.js("({ status: document.getElementById('status').textContent, w: document.getElementById('arena').getBoundingClientRect().width, cw: document.getElementById('arena').width })");
+    const mid = await p.js("({ status: document.getElementById('status').dataset.verdict, w: document.getElementById('arena').getBoundingClientRect().width, cw: document.getElementById('arena').width })");
     check('resize mid-run: the run ends with the normal result and the canvas follows', mid.status === 'PASS: Reached the goal in 5.9 s with 84% battery left.' && mid.w !== w0 && mid.cw > 0, JSON.stringify(mid) + ' was ' + w0);
     await p.send('Emulation.clearDeviceMetricsOverride');
 
@@ -147,9 +147,9 @@ async function main() {
     await p.sleep(600);
     await p.send('Page.setWebLifecycleState', { state: 'frozen' });
     await p.send('Page.setWebLifecycleState', { state: 'active' });
-    const h1 = await p.js("({ v: document.visibilityState, t: document.getElementById('readout').textContent.split(' s')[0] })");
+    const h1 = await p.js("({ v: document.visibilityState, t: document.getElementById('status').textContent.split(' s')[0] })");
     await p.sleep(1500);
-    const h2 = await p.js("({ s: document.getElementById('status').textContent, t: document.getElementById('readout').textContent.split(' s')[0] })");
+    const h2 = await p.js("({ s: document.getElementById('status').textContent, t: document.getElementById('status').textContent.split(' s')[0] })");
     check('hidden mid-run: the run pauses without errors', h1.v === 'hidden' && h1.t === h2.t && /RUNNING/.test(h2.s), JSON.stringify([h1, h2]));
     await p.open('skipboot');
 

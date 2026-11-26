@@ -147,13 +147,49 @@
     return null;
   }
 
-  function facts(path, d) {
-    var slick = 0;
-    path.segments.forEach(function (s) { if (s.slick) slick++; });
-    var metres = 0;
-    path.segments.forEach(function (s) { metres += s.len * 0.5; });
-    var turnList = path.segments.slice(1).map(function (s) { return s.turn > 0 ? 'right' : 'left'; });
-    return { turns: d.turns, slickPatches: d.ice ? 0 : slick, icePatches: d.ice ? slick : 0, metres: metres, turnList: turnList };
+  // Walks the path from S to G on a map and returns the cell characters in order.
+  function pathChars(map) {
+    var s = null, y, x;
+    for (y = 0; y < map.length; y++) { x = map[y].indexOf('S'); if (x >= 0) { s = [x, y]; break; } }
+    if (!s) return '';
+    var seen = {}, out = [], cur = s;
+    seen[s[0] + ',' + s[1]] = true;
+    out.push('S');
+    for (var guard = 0; guard < 400; guard++) {
+      var next = null;
+      for (var k = 0; k < 4 && !next; k++) {
+        var nx = cur[0] + DX[k], ny = cur[1] + DY[k];
+        var ch = map[ny] && map[ny][nx];
+        if (ch && ch !== '#' && !seen[nx + ',' + ny]) next = [nx, ny, ch];
+      }
+      if (!next) break;
+      seen[next[0] + ',' + next[1]] = true;
+      out.push(next[2]);
+      cur = next;
+    }
+    return out.join('');
+  }
+
+  // A patch is one contiguous stretch of slick ('o') cells along the path, counted from the map.
+  function countPatches(map) {
+    var runs = pathChars(map).split(/[^o]+/);
+    var n = 0;
+    for (var i = 0; i < runs.length; i++) if (runs[i]) n++;
+    return n;
+  }
+
+  // Facts used in the level text. Turns and length come from the reference program; patches
+  // come from the map, so the text always describes what is drawn.
+  function facts(path, d, map, reference) {
+    var patches = countPatches(map);
+    var metres = 0, turnList = [];
+    String(reference).split('\n').forEach(function (line) {
+      var m = /^forward (\d+(?:\.\d+)?)$/.exec(line);
+      if (m) metres += Number(m[1]) / 100;
+      if (/^(left|right) 90$/.test(line)) turnList.push(line.split(' ')[0]);
+    });
+    return { turns: turnList.length, slickPatches: d.ice ? 0 : patches, icePatches: d.ice ? patches : 0,
+      metres: Math.round(metres * 10) / 10, turnList: turnList };
   }
 
   function plural(n, word) { return n + ' ' + word + (n === 1 ? '' : 'es'); }
@@ -169,10 +205,13 @@
       hint = 'Count the turns: ' + f.turnList.join(', ') + '.';
       if (f.slickPatches) hint += ' Expect some wheel slip on the ' + (f.slickPatches === 1 ? 'slick patch' : plural(f.slickPatches, 'slick patch')) + '.';
     }
+    var m = f.metres.toFixed(1);
     return {
       title: 'Challenge ' + seed + ': ' + parts.join(', '),
-      // 'an 8.0 m', 'an 11.5 m', 'an 18.0 m'; 'a' otherwise
-      objective: 'Reach the goal at the end of ' + (/^(8|11|18)(\.|$)/.test(f.metres.toFixed(1)) ? 'an ' : 'a ') + f.metres.toFixed(1) + ' m corridor.',
+      // A path with turns is a winding path; only a path without turns is a straight corridor.
+      objective: f.turns > 0
+        ? 'Follow a winding path of ' + m + ' m to the goal.'
+        : 'Drive down a straight ' + m + ' m corridor to the goal.',
       hint: hint
     };
   }
@@ -185,7 +224,7 @@
       facts: { turns: 0, slickPatches: 0, icePatches: 0, metres: 1.5, turnList: [] }
     };
     def.title = 'Challenge ' + seed + ': a straight corridor';
-    def.objective = 'Reach the goal at the end of a 1.5 m corridor.';
+    def.objective = 'Drive down a straight 1.5 m corridor to the goal.';
     def.hint = 'Drive straight ahead.';
     var b = budget(def);
     if (b) { def.capacity = b.capacity; def.timeLimit = b.timeLimit; }
@@ -200,11 +239,12 @@
         var rng = makeRng(attempt === 0 ? seed : seed * 100 + attempt);
         var path = buildPath(rng, d);
         if (!path) continue;
-        var f = facts(path, d);
+        var map = toMap(path), ref = toReference(path, d.ice);
+        var f = facts(path, d, map, ref);
         var def = {
           id: 1000 + seed, seed: seed, name: 'Challenge ' + seed, chapter: 'challenge',
-          map: toMap(path), slickMu: d.ice ? ICE_MU : SLICK_MU, powerMatters: d.ice,
-          reference: toReference(path, d.ice), attempts: attempt + 1, fallback: false, facts: f
+          map: map, slickMu: d.ice ? ICE_MU : SLICK_MU, powerMatters: d.ice,
+          reference: ref, attempts: attempt + 1, fallback: false, facts: f
         };
         var text = describe(seed, f);
         def.title = text.title;

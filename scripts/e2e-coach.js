@@ -1,4 +1,4 @@
-﻿'use strict';
+'use strict';
 // Developer tool: end-to-end check of the coach UI in headless Chrome.
 // Clicks Run, "SUGGEST A FIX" and "APPLY FIX" like a user, saves screenshots, and
 // reports page errors. Talks only to the local Chrome it starts (DevTools protocol).
@@ -24,8 +24,8 @@ async function main() {
         const c = document.getElementById('code'); c.value = ${JSON.stringify(code)}; c.dispatchEvent(new Event('input'));
         document.getElementById('run').click();
       })()`);
-      await waitFor("/FAIL/.test(document.getElementById('status').textContent)", 20000);
-      const status = await js("document.getElementById('status').textContent");
+      await waitFor("/FAIL/.test(document.getElementById('status').dataset.verdict)", 20000);
+      const status = await js("document.getElementById('status').dataset.verdict");
       await js("document.querySelector('#coach button').click()");
       const sawProgress = await js("!!document.querySelector('.coach-progress') || !!document.querySelector('.coach-head')");
       const runLocked = await js("document.getElementById('run').disabled");
@@ -47,13 +47,13 @@ async function main() {
           code: document.getElementById('code').value,
           fixGutter: [...document.querySelectorAll('#gutter .fix')].map((s) => s.textContent),
           message: document.getElementById('messages').textContent,
-          status: document.getElementById('status').textContent
+          status: document.getElementById('status').dataset.verdict
         }))()`);
         await shot(name + '-applied.png');
         // Run the applied fix: it should pass.
         await js("document.getElementById('run').click()");
-        await waitFor("/PASS|FAIL/.test(document.getElementById('status').textContent) && !document.getElementById('run').disabled", 20000);
-        applied.rerun = await js("document.getElementById('status').textContent");
+        await waitFor("/PASS|FAIL/.test(document.getElementById('status').dataset.verdict) && !document.getElementById('run').disabled", 20000);
+        applied.rerun = await js("document.getElementById('status').dataset.verdict");
       }
       console.log(JSON.stringify({ name, status, sawProgress, runLocked, view, applied, expectFound }, null, 1));
     }

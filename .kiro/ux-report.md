@@ -93,3 +93,24 @@ All 13 findings were fixed in one commit, in severity order. Each is checked by 
 ## Blocked
 
 - Nothing blocked. One check is only partly verified: resuming a hidden tab (UX-13), because headless Chrome keeps the page hidden after freeze and resume.
+
+# UX redesign run (branch overnight)
+
+## Step 1: verified claims
+
+- 1a TRUE. The readout's "slip no" came from the current wheel state, so after a run with slips it read "no" at the end.
+- 1b TRUE. Patch counts in the title disagreed with the contiguous slick stretches on the map on 61 of 150 seeds (seed 58 said 2, the map has 1, because two adjacent slick segments merge into one stretch). All 150 objectives said "corridor", including those with turns.
+- 1c TRUE. Levels 2 to 9 started with comment-only starters, so the first Run had nothing to run.
+
+## Step 1: changes
+
+- Task 39: one status line under the arena, `t X s | WORD | slips so far: N` (`statusStrip`). WORD is READY, RUNNING, SLIPPING, STALLED, GOAL, OUT OF BATTERY, TIMEOUT or STOPPED. The second readout (`#readout`) is gone. The PASS/FAIL sentence now heads the result panel, and parse-error headlines sit above the line-numbered errors.
+- Task 40: patches are counted from the map (contiguous `o` stretches from S to G), length from the reference `forward` lines, turns from its `left 90` / `right 90` lines. Objectives say "Follow a winding path of X m to the goal." when there are turns, and "Drive down a straight X m corridor to the goal." otherwise. The arena legend says "ice" (grip below 0.2), "slick floor", or nothing when the level has neither, and ice is hatched lighter. A new 150-seed test walks each map independently and checks every number in the title, objective and facts.
+
+## Test assertions replaced (requirement changes, not weakened)
+
+| File | Old assertion | New assertion | Reason |
+|---|---|---|---|
+| tests/objectives.test.js | objective includes "X m corridor" | objective equals the exact winding-path or straight-corridor sentence with X | R15.3: a route with turns is not a corridor |
+| tests/ui.test.js | page has `id="readout"` | page has `id="legend-floor"` and has no `id="readout"` | R15.2: one status line, no second readout |
+| scripts/e2e-ux.js, e2e-levels.js, e2e-coach.js | read PASS/FAIL from `#status` text | read it from `#status` `data-verdict`; READY checks match the new status line exactly | the status line no longer carries the verdict sentence |
