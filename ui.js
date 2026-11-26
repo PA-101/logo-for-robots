@@ -282,6 +282,43 @@
     return current === 'telemetry' ? 'telemetry' : 'diagnosis';
   }
 
+  // Where the robot was at time t, from trail points { x, y, t } in time order. Linear between
+  // the two points around t, clamped to the first and last point; null for an empty trail.
+  function positionAt(trail, t) {
+    if (!Array.isArray(trail)) return null;
+    var pts = trail.filter(function (p) {
+      return p && isFinite(p.x) && isFinite(p.y) && isFinite(p.t);
+    });
+    if (!pts.length) return null;
+    var tt = Number(t);
+    if (!isFinite(tt) || tt <= pts[0].t) return { x: pts[0].x, y: pts[0].y, t: pts[0].t };
+    var last = pts[pts.length - 1];
+    if (tt >= last.t) return { x: last.x, y: last.y, t: last.t };
+    var lo = 0, hi = pts.length - 1;
+    while (hi - lo > 1) { var mid = (lo + hi) >> 1; if (pts[mid].t <= tt) lo = mid; else hi = mid; }
+    var a = pts[lo], b = pts[hi];
+    var k = b.t > a.t ? (tt - a.t) / (b.t - a.t) : 0;
+    return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, t: tt };
+  }
+
+  // The numbers behind a slip cause: the largest force the wheels asked for and the grip limit
+  // at that moment, from the same peak slip event the explanation quotes. null without slips.
+  function slipBar(events, fmt) {
+    var f = typeof fmt === 'function' ? fmt : function (x, d) { return Number(x || 0).toFixed(d); };
+    var peak = null;
+    (Array.isArray(events) ? events : []).forEach(function (e) {
+      if (e && e.type === 'slip' && isFinite(e.peak) && isFinite(e.limit) && (!peak || e.peak > peak.peak)) peak = e;
+    });
+    if (!peak) return null;
+    var asked = Number(peak.peak), limit = Number(peak.limit);
+    var scale = Math.max(asked, limit) || 1;
+    return {
+      asked: asked, limit: limit,
+      askedPct: Math.round(100 * asked / scale), limitPct: Math.round(100 * limit / scale),
+      text: 'asked for ' + f(asked, 2) + ' N, grip limit ' + f(limit, 2) + ' N'
+    };
+  }
+
   // Legend word for the level's slippery floor: 'ice' (grip below 0.2), 'slick floor', or null
   // when the level has none, so the legend never names a floor the arena does not draw.
   function floorLegend(level) {
@@ -431,6 +468,8 @@
     levelKeyString: levelKeyString,
     statusStrip: statusStrip,
     floorLegend: floorLegend,
+    positionAt: positionAt,
+    slipBar: slipBar,
     guideText: guideText,
     tabForState: tabForState,
     buggyStarter: buggyStarter,
@@ -464,7 +503,7 @@
   var COLORS = {
     bg: '#030603', grid: '#0c2412', wallFill: '#0f3d1c', wallEdge: '#33ff66',
     fg: '#33ff66', dim: '#1a7a33', warn: '#ffb000', fail: '#ff3b30',
-    slick: '#0d2e3a', slickLine: '#1d5f75', iceLine: '#5fb8d0', goal: 'rgba(51,255,102,0.16)'
+    slick: '#0d2e3a', slickLine: '#1d5f75', iceLine: '#5fb8d0', ghost: '#9fe8b4', goal: 'rgba(51,255,102,0.16)'
   };
 
   var $ = function (id) { return document.getElementById(id); };
@@ -626,6 +665,9 @@
     app.sim = L.sim.createSim(app.level, []);
     app.tel = L.telemetry.createTelemetry();
     app.trail = [];
+    app.track = [];
+    clearMarker();
+    clearGhost();
     app.skids = [];
     app.slipSeen = [-1e9, -1e9];
     app.coach = null;                       // Reset cancels a coach search in progress
@@ -667,6 +709,7 @@
     if (app.layouts && app.layouts.length > 1) setLayoutLabels(app.level.layout);
     app.sim = L.sim.createSim(app.level, parsed.program);
     app.tel.record(app.sim.state, 0);
+    app.track.push({ x: app.sim.state.x, y: app.sim.state.y, t: 0 });
     app.running = true;
     app.lastTime = 0;
     lockEditor(true);
@@ -687,8 +730,10 @@
     rec.tel.record(sim.state, rec.stepIndex);
     var st = sim.state;
     if (rec.stepIndex % 3 === 0) {
-      rec.trail.push({ x: st.x, y: st.y });
+      rec.trail.push({ x: st.x, y: st.y, t: st.t });
       if (rec.trail.length > 900) rec.trail.shift();
+      // The whole run, kept for cause markers and the suggested-path ghost (R15.11).
+      if (rec.track) rec.track.push({ x: st.x, y: st.y, t: st.t });
     }
     var slips = [st.slipL, st.slipR];
     for (var i = 0; i < 2; i++) {
@@ -714,9 +759,10 @@
   function simulateRecorded(level, program) {
     var rec = {
       sim: L.sim.createSim(level, program), tel: L.telemetry.createTelemetry(),
-      stepIndex: 0, trail: [], skids: [], slipSeen: [-1e9, -1e9]
+      stepIndex: 0, trail: [], skids: [], slipSeen: [-1e9, -1e9], track: []
     };
     rec.tel.record(rec.sim.state, 0);
+    rec.track.push({ x: rec.sim.state.x, y: rec.sim.state.y, t: 0 });
     var limit = Math.ceil(((level && level.timeLimit) || 60) / C.DT) + 240;
     for (var i = 0; i < limit && rec.sim.result.status === 'running'; i++) recordStep(rec);
     return rec;
@@ -740,7 +786,7 @@
       // Show that layout in the arena, graph and battery too, so all of them agree.
       var rec = simulateRecorded(layouts[show], app.lastProgram);
       app.sim = rec.sim; app.tel = rec.tel; app.stepIndex = rec.stepIndex;
-      app.trail = rec.trail; app.skids = rec.skids; app.slipSeen = rec.slipSeen;
+      app.trail = rec.trail; app.skids = rec.skids; app.slipSeen = rec.slipSeen; app.track = rec.track;
       app.level = layouts[show];
       app.visibleLayout = show;
       sims[show] = rec.sim;
@@ -951,8 +997,37 @@
     }
     ctx.globalAlpha = 1;
 
+    // Suggested path from the coach: dashed, dim, under the robot (legend: "suggested path").
+    var gh = app.ghost;
+    if (gh && gh.length > 1) {
+      ctx.save();
+      ctx.strokeStyle = COLORS.ghost;
+      ctx.lineWidth = 2 * px;
+      ctx.setLineDash([7 * px, 5 * px]);
+      ctx.beginPath();
+      ctx.moveTo(gh[0].x, gh[0].y);
+      for (var g = 1; g < gh.length; g++) ctx.lineTo(gh[g].x, gh[g].y);
+      ctx.stroke();
+      ctx.restore();
+    }
+
     drawRay(ctx, st, px);
     drawRobot(ctx, st, px);
+
+    // Ring at a clicked cause (its time label is in the legend, not on the maze).
+    if (app.marker) {
+      ctx.save();
+      ctx.strokeStyle = app.marker.kind === 'warn' ? COLORS.warn : COLORS.fail;
+      ctx.lineWidth = 3 * px;
+      ctx.beginPath();
+      ctx.arc(app.marker.x, app.marker.y, 0.13, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.lineWidth = 1.5 * px;
+      ctx.beginPath();
+      ctx.arc(app.marker.x, app.marker.y, 0.17, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
   }
 
   function drawWalls(ctx, lvl, px) {
@@ -1251,13 +1326,25 @@
         box.appendChild(note);
       }
       var ol = document.createElement('ol');
-      view.causes.forEach(function (c) {
+      view.causes.forEach(function (c, i) {
+        var cause = r.causes[i] || {};
         var li = document.createElement('li');
+        // Each cause is a button: clicking it rings the robot's position at that moment (R15.11).
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'cause';
+        btn.title = 'Show where the robot was at ' + L.explain.fmt(cause.t, 1) + ' s';
         var tag = document.createElement('span');
         tag.className = c.root ? 'root' : 'tag';
         tag.textContent = c.tag;
-        li.appendChild(tag);
-        li.appendChild(document.createTextNode(c.text));
+        btn.appendChild(tag);
+        btn.appendChild(document.createTextNode(c.text));
+        btn.addEventListener('click', function () { markCause(cause, btn); });
+        li.appendChild(btn);
+        if (cause.type === 'slip') {
+          var bar = slipBar(sim.events, L.explain.fmt);
+          if (bar) li.appendChild(slipBarView(bar));
+        }
         ol.appendChild(li);
       });
       box.appendChild(ol);
@@ -1269,6 +1356,63 @@
     if (view.showCoach && app.lastRunText) addCoachButton(box);
     void box.offsetWidth; // restart the highlight animation
     box.classList.add(r.verdict === 'PASS' ? 'flash-pass' : 'flash');
+  }
+
+  // Rings the robot's position at the cause's time in the arena. The time label sits in the
+  // legend under the arena, so no text is drawn over the maze.
+  var CAUSE_WORD = { stall: 'STALL', slip: 'SLIP', battery_flat: 'BATTERY FLAT', timeout: 'TIMEOUT', bump_timeout: 'NO BUMP', program_ended: 'STOPPED' };
+  function markCause(cause, btn) {
+    var pos = positionAt(app.track, cause.t);
+    if (!pos) return;
+    app.marker = { x: pos.x, y: pos.y, t: cause.t, kind: cause.type === 'slip' ? 'warn' : 'fail' };
+    Array.prototype.forEach.call(el.why.querySelectorAll('.cause'), function (b) { b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'); });
+    $('legend-marker').hidden = false;
+    $('legend-marker-sw').className = 'sw ring ' + app.marker.kind;
+    $('legend-marker-text').textContent = (CAUSE_WORD[cause.type] || 'EVENT') + ' at ' + L.explain.fmt(cause.t, 1) + ' s';
+  }
+  function clearMarker() {
+    app.marker = null;
+    var m = $('legend-marker');
+    if (m) m.hidden = true;
+  }
+
+  // "asked for X N, grip limit Y N" with two bars on the same scale.
+  function slipBarView(bar) {
+    var wrap = document.createElement('div');
+    wrap.className = 'slip-bar';
+    [['asked', 'ASKED', bar.askedPct], ['limit', 'GRIP', bar.limitPct]].forEach(function (row) {
+      var line = document.createElement('div');
+      line.className = 'slip-row';
+      var lab = document.createElement('span');
+      lab.className = 'slip-label';
+      lab.textContent = row[1];
+      var track = document.createElement('span');
+      track.className = 'slip-track';
+      var fill = document.createElement('span');
+      fill.className = 'slip-fill ' + row[0];
+      fill.style.width = row[2] + '%';
+      track.appendChild(fill);
+      line.appendChild(lab);
+      line.appendChild(track);
+      wrap.appendChild(line);
+    });
+    var text = document.createElement('p');
+    text.className = 'slip-text';
+    text.textContent = bar.text;
+    wrap.appendChild(text);
+    return wrap;
+  }
+
+  // The suggested fix's path, re-simulated with trail recording (the simulator is unchanged).
+  function setGhost(program) {
+    var parsed = L.lang.parse(program);
+    app.ghost = parsed.ok ? simulateRecorded(app.level, parsed.program).track : null;
+    $('legend-ghost').hidden = !app.ghost;
+  }
+  function clearGhost() {
+    app.ghost = null;
+    var g = $('legend-ghost');
+    if (g) g.hidden = true;
   }
 
   // ---- Auto-Fix Coach -----------------------------------------------------
@@ -1342,6 +1486,7 @@
     box.appendChild(head);
 
     if (r.found) box.appendChild(diffView(original, r.program));
+    if (r.found) setGhost(r.program);   // dashed suggested path in the arena, before APPLY FIX
 
     // Explanation lines, with the "Before:", "Change:", ... label set apart.
     r.explanation.split('\n').forEach(function (text) {
@@ -1454,6 +1599,7 @@
       app.store.setProgram(app.levelKey, app.undoText);
       app.undoText = null;
       app.fixLines = [];
+      clearGhost();
       showMessage('Previous program restored.');
       el.code.focus();
     });

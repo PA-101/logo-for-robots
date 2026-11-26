@@ -364,7 +364,7 @@ option { color: var(--fg); }
 .units { font-size: 16px; }
 #info-panel {
   position: sticky; top: 8px;
-  max-height: calc(100vh - 16px);
+  max-height: calc(100vh - 76px);   /* header and page padding above it */
   display: flex; flex-direction: column;
 }
 .tabs { display: flex; gap: 0; border-bottom: 1px solid var(--dim); margin: -4px 0 10px; }
@@ -383,5 +383,23 @@ option { color: var(--fg); }
 .first-steps[hidden] { display: none; }
 .arena-head { justify-content: flex-start; }
 .seed-row { margin: 0; flex-wrap: wrap; }
-.sw.ghost { height: 0; border-top: 2px dashed var(--muted); }
 #legend-floor[hidden], #legend-ghost[hidden] { display: none; }
+/* ---- UX redesign: cause markers, slip bar, suggested path ----------------- */
+.why .cause {
+  display: block; width: 100%; text-align: left; font: inherit; color: var(--fg);
+  background: transparent; border: 1px solid transparent; padding: 2px 4px; cursor: pointer;
+}
+.why .cause:hover, .why .cause:focus-visible { border-color: var(--dim); outline: none; }
+.why .cause[aria-pressed="true"] { border-color: var(--fg); }
+.sw.ring { width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--fail); background: transparent; }
+.sw.ring.warn { border-color: var(--warn); }
+.sw.ghost { width: 18px; height: 0; border-top: 2px dashed #9fe8b4; }
+#legend-marker[hidden] { display: none; }
+.slip-bar { margin: 6px 0 0 4px; }
+.slip-row { display: flex; align-items: center; gap: 8px; margin: 2px 0; }
+.slip-label { width: 4.5em; color: var(--muted); }
+.slip-track { flex: 1; height: 10px; border: 1px solid var(--dim); }
+.slip-fill { display: block; height: 100%; }
+.slip-fill.asked { background: var(--warn); }
+.slip-fill.limit { background: var(--fg); }
+.slip-text { margin: 2px 0 0; color: var(--warn); text-shadow: none; }

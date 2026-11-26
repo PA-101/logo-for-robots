@@ -117,6 +117,12 @@ All 13 findings were fixed in one commit, in severity order. Each is checked by 
 - Fit: at a 1366x768 browser window (673 px of viewport in headless Chrome) the page does not scroll; a browser check asserts it. The right panel scrolls inside itself. Below 1000 px wide (150% zoom on a 1366 px screen) the right zone moves under the other two.
 - Checked: `scripts/e2e-ux.js` 30 of 30 at 1366x768 and 29 of 29 at 1920x1080; `e2e-levels.js` and `e2e-coach.js` give the same results as before, with no page errors.
 
+## Step 3: diagnosis on the map
+
+- Task 46: trail points now carry `t`, and a separate full-run track (every 3rd step, never trimmed) feeds `positionAt(trail, t)`. Each cause in DIAGNOSIS is a button; clicking it draws a two-line ring at the robot's position at that time (red, amber for slips). The time label ("STALL at 4.5 s") is a legend entry under the arena, because the design rules forbid canvas text over the maze; this is the one place I placed the label differently from "a ring with a time label" on the map. A slip cause also shows ASKED and GRIP bars on one scale with "asked for X N, grip limit Y N", from the same peak slip event the explanation quotes (`slipBar`).
+- Task 47: after SUGGEST A FIX finds a fix, the suggested program is re-simulated with trail recording (`simulateRecorded`, simulator untouched) and drawn as a dashed light-green path, with a "suggested path" legend entry. It is cleared on APPLY FIX, UNDO, RESET, a new run and a level change. APPLY FIX and UNDO are unchanged.
+- Tests: `positionAt` interpolation, clamping, empty and bad input; on a real stall it is within 1 cm of the simulated position; `slipBar` text equals the explanation's numbers. Browser: `scripts/e2e-markers.js`, 9 of 9 (ring pixels appear on click and go on RESET, legend text matches the cause time, slip bar numbers, ghost pixels before APPLY FIX and gone after, no page scroll with a long diagnosis at 1366x768).
+
 ## Test assertions replaced (requirement changes, not weakened)
 
 | File | Old assertion | New assertion | Reason |

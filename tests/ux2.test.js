@@ -248,3 +248,58 @@ test('ui.js keeps Export enabled while running and re-checks it on every edit', 
   const input = src.slice(src.indexOf("el.code.addEventListener('input'"), src.indexOf("el.code.addEventListener('scroll'"));
   assert.ok(input.includes('updateExportButton()'), 're-checked on input');
 });
+
+// ---- tasks 46-47: cause markers, slip bar, suggested path --------------------------
+
+test('positionAt: interpolates between trail points, clamps at the ends, null when empty', () => {
+  const trail = [{ x: 0, y: 0, t: 0 }, { x: 1, y: 0, t: 1 }, { x: 1, y: 2, t: 3 }];
+  assert.deepStrictEqual(ux.positionAt(trail, 0.5), { x: 0.5, y: 0, t: 0.5 });
+  assert.deepStrictEqual(ux.positionAt(trail, 2), { x: 1, y: 1, t: 2 });
+  assert.deepStrictEqual(ux.positionAt(trail, 1), { x: 1, y: 0, t: 1 });
+  assert.deepStrictEqual(ux.positionAt(trail, -5), { x: 0, y: 0, t: 0 }, 'before the start');
+  assert.deepStrictEqual(ux.positionAt(trail, 99), { x: 1, y: 2, t: 3 }, 'after the end');
+  assert.strictEqual(ux.positionAt([], 1), null);
+  assert.strictEqual(ux.positionAt(null, 1), null);
+  assert.deepStrictEqual(ux.positionAt([{ x: 2, y: 3, t: 4 }], 1), { x: 2, y: 3, t: 4 });
+  assert.deepStrictEqual(ux.positionAt([null, { x: 1, y: 1, t: NaN }, { x: 5, y: 5, t: 1 }], 0), { x: 5, y: 5, t: 1 }, 'bad points skipped');
+  assert.doesNotThrow(() => ux.positionAt([{}], 'x'));
+});
+
+test('positionAt on a real run: within 1 cm of the simulated position at a stall time', () => {
+  // Record every 3rd step as the UI does, then compare with the sim state at the event time.
+  const level = levels.getLevel(1);
+  const program = parse('forward 400').program;
+  const sim = createSim(level, program);
+  const track = [{ x: sim.state.x, y: sim.state.y, t: 0 }];
+  const states = [];
+  for (let i = 1; sim.result.status === 'running' && i < 20000; i++) {
+    sim.step();
+    states.push({ x: sim.state.x, y: sim.state.y, t: sim.state.t });
+    if (i % 3 === 0) track.push({ x: sim.state.x, y: sim.state.y, t: sim.state.t });
+  }
+  const stall = sim.events.find((e) => e.type === 'stall');
+  assert.ok(stall, 'forward 400 stalls against the wall');
+  const p = ux.positionAt(track, stall.t);
+  const s = states.find((q) => Math.abs(q.t - stall.t) < 1e-9);
+  assert.ok(Math.hypot(p.x - s.x, p.y - s.y) < 0.01, JSON.stringify([p, s]));
+});
+
+test('slipBar quotes the same peak force and grip limit as the explanation', () => {
+  const level = levels.getLevel(4);
+  const sim = runToEnd(level, parse('forward 450\nright 90\nforward 100\nright 90\nforward 450').program);
+  const exp = require('../explain.js');
+  const e = exp.explain({ result: sim.result, events: sim.events, state: sim.state, level });
+  const slip = e.causes.find((c) => c.type === 'slip');
+  assert.ok(slip, 'full power on ice slips');
+  const bar = ux.slipBar(sim.events, exp.fmt);
+  const m = /up to ([\d.]+) N, but the grip limit was ([\d.]+) N/.exec(slip.text);
+  assert.strictEqual(bar.text, 'asked for ' + m[1] + ' N, grip limit ' + m[2] + ' N');
+  assert.ok(bar.asked > bar.limit && bar.askedPct === 100 && bar.limitPct < 100);
+  assert.strictEqual(ux.slipBar([], exp.fmt), null);
+  assert.strictEqual(ux.slipBar(null), null);
+});
+
+test('page: legend entries for the suggested path and the cause marker start hidden', () => {
+  assert.ok(/<span id="legend-ghost" hidden><i class="sw ghost"><\/i>suggested path<\/span>/.test(html));
+  assert.ok(/<span id="legend-marker" hidden>/.test(html));
+});
