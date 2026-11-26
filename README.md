@@ -6,6 +6,8 @@ This project revives Logo, the 1960s turtle-programming language, to teach how r
 
 **Live:** https://pa-101.github.io/logo-for-robots/
 
+**Quick start:** open the page, press RUN, read DIAGNOSIS, press SUGGEST A FIX, then RUN again.
+
 ## How to run
 
 - Open the live link above, or
@@ -29,7 +31,21 @@ node --test tests/
 
 **Challenge mode:** levels 1 to 150 built from a seed. The generator lays out a corridor and derives the reference program from the same path, so every seed is solvable by construction. A test checks all 150. Later seeds have more turns, then slick patches (from seed 31), then ice where lower power is needed (from seed 91). The battery and time limits come from simulating the reference program with a safety margin.
 
-Every level shows a title, a one-sentence objective and a hint you can open. The JUMP TO buttons load Basics, Grip and Power, Bumpers, Challenge 75 and Challenge 150 with a starter program that shows each lesson.
+Every level shows a title, a one-sentence objective and a hint you can open. Generated levels describe themselves from the map: the number of turns, the number of slick or icy patches (one patch is one unbroken stretch), and the path length, called a `winding path` when it turns and a `straight corridor` only when it does not.
+
+**Starters:** every level, including all 150 seeds, opens with a runnable program whose first comment says `starter: has a small bug`. It is the level's reference solution with the number in its last command made smaller, so the first RUN fails and the coach can fix it. Your own edits are remembered per level instead.
+
+The JUMP TO buttons (Basics 1-3, Grip and Power 4-6, Bumpers 7-9, Challenge 75, Challenge 150) load a level with a starter that shows that chapter's lesson. Each has a tooltip saying what it loads.
+
+## The screen
+
+Three zones, so there is little on screen at once:
+
+- **Left:** one guide line that says what to do next, the editor, RUN, RESET and the speed buttons. Under them, COMMANDS opens a list of every command with an example, and Export code opens the export window. Export is available whenever the program has no errors.
+- **Center:** one header bar with the level picker (and, in Challenge mode, the seed with PREV and NEXT), then the title, objective and hint, the arena, and one status line: time, a state word (READY, RUNNING, SLIPPING, STALLED, GOAL, OUT OF BATTERY, TIMEOUT, STOPPED) and `slips so far`.
+- **Right:** two tabs. TELEMETRY is shown while the robot runs and after a pass. DIAGNOSIS is shown after a failure, and before the first run it lists the three steps.
+
+At 1366x768 everything fits without scrolling the page; the right panel scrolls inside itself if a diagnosis is long.
 
 ## Commands
 
@@ -49,11 +65,11 @@ Every level shows a title, a one-sentence objective and a hint you can open. The
 
 ## After a run
 
-- **Telemetry:** a live graph of speed, motor current and battery level.
-- **Result:** on a pass, a one-line RESULT banner. On a failure, "WHY DID IT FAIL?" lists the causes found in the run's event log, earliest first, with real numbers. For example: "The robot stalled against a wall for 3.5 s, drawing 0.72 A." On bumper levels, chips show A PASS, B FAIL, C FAIL, and clicking one replays that layout.
-- **Auto-Fix Coach:** SUGGEST A FIX tries small changes to the numbers in your program (distances, turn angles, waits, power) and simulates each one. It shows the smallest change that passes as a side-by-side diff, with a before and after explanation in numbers. APPLY FIX puts it in the editor. If nothing passes, it says so and names the closest attempt. When wheel slip caused the failure on an icy level, it tries power changes first.
+- **TELEMETRY tab:** a live graph of speed, motor current and battery level, and the battery gauge.
+- **DIAGNOSIS tab:** on a pass, a one-line RESULT banner. On a failure, "WHY DID IT FAIL?" lists the causes found in the run's event log, earliest first, with real numbers. For example: "The robot stalled against a wall for 3.5 s, drawing 0.72 A." Click a cause to ring the robot's position at that moment on the map; the legend names the cause and time. A slip cause also shows two bars, the force the wheels asked for and the grip limit, with the numbers. On bumper levels, chips show A PASS, B FAIL, C FAIL, and clicking one replays that layout.
+- **Auto-Fix Coach:** SUGGEST A FIX tries small changes to the numbers in your program (distances, turn angles, waits, power) and simulates each one. It shows the smallest change that passes as a side-by-side diff, with a before and after explanation in numbers, and draws the fixed program's path as a dashed `suggested path` in the arena. APPLY FIX puts it in the editor. If nothing passes, it says so and names the closest attempt. When wheel slip caused the failure on an icy level, it tries power changes first.
 - **Apply and undo:** APPLY FIX clears the old result, puts the fix in the editor, and offers UNDO to bring back your previous program.
-- **Export:** EXPORT TO MICROCONTROLLER CODE turns the program into code for a two-wheeled robot whose two motors run through a motor-driver board. Pick the language in the dialog, then press COPY:
+- **Export:** Export code turns the program into code for a two-wheeled robot whose two motors run through a motor-driver board. Pick the language in the dialog, then press COPY:
   - **C++:** you provide five small board functions (motor PWM, distance sensor, bumper, delay, clock).
   - **MicroPython:** uses the standard `machine` and `time` modules. You set the pin numbers at the top and fill in a placeholder distance-sensor function.
 
@@ -65,15 +81,16 @@ Every level shows a title, a one-sentence objective and a hint you can open. The
 |---|---|
 | Ctrl+Enter (Cmd+Enter on a Mac) in the editor | run the program |
 | Tab and Shift+Tab | move between controls; inside the export window, focus stays in the window |
-| Esc | close the export window (focus returns to the EXPORT button) |
+| Esc | close the commands list or the export window (focus returns to the button that opened it) |
+| Left and Right arrows on a focused tab | switch between DIAGNOSIS and TELEMETRY |
 | Enter or Space on a focused button | press it |
 
 The editor remembers your program for each level, and the page reopens on the last level you used. Both are stored in your browser's local storage. If storage is blocked, the page still works but forgets on reload.
 
 ## Developer tools (not part of the app)
 
-- `tools/sim-mcp/`: the simulator as an MCP server with `list_levels`, `run_program` and `suggest_fix`. See its README for how to register it in Kiro. `docs/mcp-proof.md` records what has and has not been verified.
-- `scripts/`: headless-browser checks (`e2e-levels.js`, `e2e-coach.js`, `e2e-ux.js`, `audit.js`), a compile check for exported code (`check-export-compiles.js`, needs g++), and `record-golden.js`. That last one recorded the compatibility fixture once, before the power and bumper change.
+- `tools/sim-mcp/`: the simulator as an MCP server with `list_levels`, `run_program` and `suggest_fix`. See its README for how to register it in Kiro. `docs/mcp-proof.md` has the raw outputs of all three tools called through Kiro, and the earlier direct stdio run.
+- `scripts/`: headless-browser checks (`e2e-levels.js`, `e2e-coach.js`, `e2e-ux.js`, `e2e-markers.js`, `audit.js`; before and after screenshots of the redesign are in `docs/screenshots/ux2/`), a compile check for exported code (`check-export-compiles.js`, needs g++), and `record-golden.js`. That last one recorded the compatibility fixture once, before the power and bumper change.
 - `.kiro/`: steering, specs (requirements, design, tasks), two hooks that run tests on save, and `build-report.md`.
 
 ## Known limitations

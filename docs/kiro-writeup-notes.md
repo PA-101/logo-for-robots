@@ -87,14 +87,49 @@ Both runs worked unattended from a written list, committed after each item only 
   - that headless Chrome keeps a page `hidden` after freeze and resume, so resuming a hidden tab could not be verified (script limitation, logged);
   - two problems in my own browser scripts: a `window` return value that could not be serialised, and a log file still held by an earlier run.
 
+### Run 3: UX redesign (`096c456` to the docs commit)
+
+- Spec first: requirement R15, design section 16 and tasks 39 to 50 (`096c456`), then new layout rules in `.kiro/steering/design.md` (`db892fd`).
+- A read-only custom agent, `.kiro/agents/ux-reviewer.md` (`09da587`): it can only read files and look at screenshots. It was run once at the end, on the after screenshots; its findings are in `.kiro/ux-review.md`.
+- Before changing anything, the agent checked three claims against the code, and all three were true:
+  - the readout said "slip no" at the end of runs that had slipped;
+  - generated titles miscounted slick or icy patches on 61 of 150 seeds, and every objective called a turning route a "corridor";
+  - levels 2 to 9 started with comment-only programs.
+- Built:
+  - one status line with "slips so far";
+  - level text counted from the map;
+  - failing starters on every level;
+  - three zones with DIAGNOSIS and TELEMETRY tabs, one guide line, and a commands popover;
+  - clickable causes that ring the robot's position;
+  - a slip force bar;
+  - the coach's dashed suggested path.
+- 357 tests at the end. The suite now takes about 45 s, mostly the coach fixing starters on long ice seeds; that check samples 14 seeds instead of all 150.
+
+### What tests found versus what scripts and screenshots found (run 3)
+
+- **Tests found no app bugs in run 3.** Nine existing tests failed (1 in `objectives.test.js`, 8 in `ui.test.js`), and each failure was a requirement change that had been asked for (old labels, the old accordion, the old grid, the comment-only starters, the "corridor" wording). Each was replaced by an equally strict assertion of the new requirement and logged in `.kiro/ux-report.md`.
+- **Scripts found:**
+  - the 61 wrong patch counts and the corridor wording (a one-off check script, before any test existed);
+  - seeds 107 and 132, where the robot reaches the goal before the last command runs, so shortening that command cannot make a failing starter (a one-off script; the test now covers all 150 seeds);
+  - vertical page scroll at 1366x768 on level 7, at 1920x1080 and at 1920x1080 with 125% zoom, plus a commands popover wider than its column (`audit.js`);
+  - a hidden-tab canvas reported as tiny (a false alarm in the audit itself, fixed in the audit).
+- **Screenshots found:**
+  - the JUMP TO row wrapping and causing 23 px of page scroll;
+  - list numbers clipped in the right panel;
+  - a right panel taller than the window;
+  - the Challenge seed controls wrapping onto a second header row;
+  - colour reduction of the saved PNGs turning amber into red.
+
 ## MCP
 
 - `tools/sim-mcp/server.js` (`ccfe953`): an MCP server over stdio with `list_levels`, `run_program` and `suggest_fix`, tested over stdin and stdout (`tests/mcp.test.js`).
-- Registering it in the workspace `.kiro/settings/mcp.json` was blocked by a Kiro permission rule, so its tools were never called through Kiro. The exact errors are in `docs/mcp-proof.md`, together with a direct stdio transcript that is labelled as not made through Kiro.
+- Earlier, registering it in the workspace `.kiro/settings/mcp.json` was blocked by a Kiro permission rule. The exact errors are in `docs/mcp-proof.md`, together with a direct stdio transcript.
+- In run 3 the server's tools were available in the agent session, and all three were called through Kiro on 2026-11-25. The calls and raw outputs are in `docs/mcp-proof.md` under "Through Kiro".
 - The Kiro docs agent (introspect) was used once, to check the MCP configuration format and reload behaviour.
 
 ## The IDE
 
 - The whole build ran in Kiro IDE agent sessions: plans, code, tests, git commits and pushes, headless-Chrome checks (`scripts/cdp.js`, `e2e-levels.js`, `audit.js`), and a g++ compile check of the exported C++.
-- The suite was 308 tests at the end of the main build, 321 after overnight run 1 and 339 after run 2. It takes about 15 to 20 s.
-- MCP registration: the user said they would register the server themselves. A `.kiro/settings/` folder appeared during run 2. The agent did not read it or change it, so these notes do not claim any MCP call through Kiro.
+- The suite was 308 tests at the end of the main build, 321 after overnight run 1, 339 after run 2 and 357 after run 3. It took about 15 to 20 s before run 3 and about 45 s after.
+- MCP registration: the user said they would register the server themselves. A `.kiro/settings/` folder appeared during run 2. The agent never read or changed it. The MCP calls in run 3 went through the tools Kiro offered to the agent.
+- In run 3 a Kiro permission rule blocked `git push`, so the run-3 commits stayed local.

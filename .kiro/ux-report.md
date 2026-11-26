@@ -143,6 +143,26 @@ All 13 findings were fixed in one commit, in severity order. Each is checked by 
 - `docs/kiro-writeup-notes.md` no longer states any number of hooks firing. It now has the sentence asked for: "the IDE chat shows 'N hooks triggered' on agent edits; screenshots are in docs/screenshots/hooks/".
 - **Open item:** `docs/screenshots/hooks/` does not exist in the repository yet, so the screenshots that sentence points to still need to be added.
 
+## Step 6 and the end-of-run review
+
+- Task 50:
+  - The README covers the three zones, the tabs, a quick-start line, starters, level text from the map, cause markers, the slip bar, the suggested path, the new keys, and MCP through Kiro.
+  - `docs/kiro-writeup-notes.md` has a run-3 section. It keeps bugs found by tests (none) separate from problems found by scripts and by screenshots.
+- ux-reviewer, run once: 15 findings, saved with a response to each in `.kiro/ux-review.md`. It reported reading 7 of the 1366x768 screenshots, not all of them.
+  - Fixed its one HIGH finding: after a failure, the status word said OUT OF BATTERY while DIAGNOSIS said the root cause was a stall. The word now follows the root cause, with a test.
+  - Not changed: findings that contradict what was asked for (the three first-run lines, the JUMP TO bar, the fixed guide texts, the slip caption). The rest are logged there as follow-ups.
+- Late fix to my own spec: task 39 said the detail readout moves to TELEMETRY, but I had only removed it. TELEMETRY now has a detail line (speed, current, sensor, power, bumper), with a page test and a browser check.
+- Final numbers:
+  - 358 unit tests pass.
+  - `e2e-ux.js` 32 of 32 at 1366x768.
+  - `e2e-markers.js` 9 of 9.
+  - Audit: 0 issues in 112 states.
+
+## Blocked
+
+- **git push.** A Kiro permission rule blocked `git push origin overnight` every time ("pushes ... to a shared/remote repository"). Combining it with a commit was blocked too. I did not try to get around it. Every task is committed locally on `overnight`, but `origin/overnight` is still at `09da587`, so you need to push.
+- **Hook screenshots.** `docs/screenshots/hooks/` does not exist yet, although the write-up sentence points to it.
+
 ## Test assertions replaced (requirement changes, not weakened)
 
 | File | Old assertion | New assertion | Reason |
