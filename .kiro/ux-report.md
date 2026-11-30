@@ -227,3 +227,9 @@ All 13 findings were fixed in one commit, in severity order. Each is checked by 
 |---|---|---|---|
 | tests/ux2.test.js | the DIAGNOSIS panel lists "Write a program.", "Press RUN.", "If it fails, read the diagnosis." | the panel has exactly `<p id="first-steps" class="first-steps">No run yet.</p>` and no list items or instruction words | item 3 |
 | scripts/e2e-ux.js | first screen shows the three lines | first screen shows exactly "No run yet."; the TELEMETRY detail check now expects the sensor reading in cm (item 1) | items 1 and 3 |
+## Item 4: guide line around the coach
+
+- When SUGGEST A FIX has found a fix, the guide line says "Check the dashed path, then press APPLY FIX."
+- After APPLY FIX it says "Fix applied. Press RUN." until the next run, RESET, UNDO or a level change.
+- If the coach finds no fix, the failure text stays.
+- Tests: `guideText('fix')` and `guideText('applied')` exactly; two new browser checks (`e2e-ux.js`, 34 of 34). No assertion was replaced.

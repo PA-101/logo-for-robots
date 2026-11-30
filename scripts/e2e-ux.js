@@ -126,7 +126,11 @@ async function main() {
     await p.waitFor(done, 30000);
     await p.js("document.querySelector('#coach button').click()");
     await p.waitFor("!!document.querySelector('.coach-head')", 20000);
+    const gFix = await p.js("document.getElementById('guide').textContent");
+    check('suggested fix on screen: the guide says to check the path and apply', gFix === 'Check the dashed path, then press APPLY FIX.', gFix);
     await p.js("document.querySelector('#coach .btn.primary').click()");
+    const gApplied = await p.js("document.getElementById('guide').textContent");
+    check('after APPLY FIX: the guide says to press RUN', gApplied === 'Fix applied. Press RUN.', gApplied);
     const ap = await p.js(`(() => ({ status: document.getElementById('status').textContent, panel: document.getElementById('result-panel').hidden,
       code: document.getElementById('code').value, msg: document.getElementById('messages').textContent, undo: !!document.getElementById('undo-fix') }))()`);
     check('apply: old result cleared', /^t 0\.0 s  \|  READY  \|  slips so far: 0$/.test(ap.status) && ap.panel, ap.status);

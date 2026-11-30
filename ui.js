@@ -271,12 +271,15 @@
     return { word: word, slips: slips, text: 't ' + t.toFixed(1) + ' s  |  ' + word + '  |  slips so far: ' + slips };
   }
 
-  // The one guide line above the editor (R15.9). phase: 'ready', 'running', 'fail' or 'pass'.
+  // The one guide line above the editor (R15.9). phase: 'ready', 'running', 'fail', 'pass',
+  // 'fix' (a suggested fix is on screen) or 'applied' (the fix is in the editor, not yet run).
   var GUIDE = {
     ready: 'Write a program, then press RUN',
     running: 'Running...',
     fail: 'It failed. See DIAGNOSIS, or try SUGGEST A FIX',
-    pass: 'Passed. Try the next level or export the code'
+    pass: 'Passed. Try the next level or export the code',
+    fix: 'Check the dashed path, then press APPLY FIX.',
+    applied: 'Fix applied. Press RUN.'
   };
   function guideText(phase) { return GUIDE[phase] || GUIDE.ready; }
 
@@ -609,6 +612,7 @@
   // options.text: put this text in the editor instead of the remembered program or the starter.
   function loadLevel(key, options) {
     if (typeof key !== 'object' || !key) key = parseLevelKey(key);
+    app.applied = false;
     if (app.levelKey && !app.running) app.store.setProgram(app.levelKey, el.code.value);
     if (key.kind === 'challenge') {
       var def = L.gen.generate(key.seed);
@@ -709,6 +713,7 @@
       el.messages.insertBefore(head, el.messages.firstChild);
       return false;
     }
+    app.applied = false;
     reset();
     showMessage('');
     app.lastRunText = el.code.value;        // the coach fixes the program that actually ran
@@ -849,7 +854,11 @@
   // 'ready', 'running', 'pass' or 'fail', for the guide line and the tabs.
   function currentPhase() {
     if (app.running) return 'running';
-    if (app.ended && app.combined) return app.combined.pass ? 'pass' : 'fail';
+    if (app.applied) return 'applied';
+    if (app.ended && app.combined) {
+      if (app.combined.pass) return 'pass';
+      return app.coach && app.coach.result && app.coach.result.found ? 'fix' : 'fail';
+    }
     return 'ready';
   }
 
@@ -1491,6 +1500,7 @@
     var result = app.coach.search.result();
     app.coach.result = result;
     renderCoachResult(result, app.coach.text);
+    setGuide();
   }
 
   function renderCoachResult(r, original) {
@@ -1592,6 +1602,8 @@
   function applyFix(r) {
     app.undoText = el.code.value;
     reset();
+    app.applied = true;          // guide line: "Fix applied. Press RUN." until the next run
+    setGuide();
     el.code.value = r.program;
     updateExportButton();
     app.store.setProgram(app.levelKey, r.program);
@@ -1617,6 +1629,8 @@
       app.undoText = null;
       app.fixLines = [];
       clearGhost();
+      app.applied = false;
+      setGuide();
       showMessage('Previous program restored.');
       el.code.focus();
     });
@@ -1809,7 +1823,7 @@
         selected();
       }
     });
-    el.reset.addEventListener('click', function () { reset(); showMessage(''); });
+    el.reset.addEventListener('click', function () { app.applied = false; reset(); showMessage(''); });
     el.level.addEventListener('change', function () { loadLevel(parseLevelKey(el.level.value, app.seed)); });
 
     var speedButtons = document.querySelectorAll('[data-speed]');

@@ -215,6 +215,9 @@ test('guideText: the four guide lines, and the ready text for anything else', ()
   assert.strictEqual(ux.guideText('fail'), 'It failed. See DIAGNOSIS, or try SUGGEST A FIX');
   assert.strictEqual(ux.guideText('pass'), 'Passed. Try the next level or export the code');
   assert.strictEqual(ux.guideText(undefined), 'Write a program, then press RUN');
+  // Final polish item 4: a suggested fix on screen, and a fix applied but not yet run.
+  assert.strictEqual(ux.guideText('fix'), 'Check the dashed path, then press APPLY FIX.');
+  assert.strictEqual(ux.guideText('applied'), 'Fix applied. Press RUN.');
 });
 
 test('tabForState: TELEMETRY while running and on pass, DIAGNOSIS on fail, unchanged before a run', () => {
