@@ -51,6 +51,8 @@ const CHECKS = `(() => {
   // overflowing text boxes (scrollable editors and the export code are allowed to scroll)
   const scrollers = new Set(['code', 'export-code', 'gutter']);
   document.querySelectorAll('.panel *, .export-dialog *, header *').forEach((el) => {
+    // .sr-only text is 1 px wide on purpose (read by screen readers, not shown), so it always "overflows".
+    if (el.closest('.sr-only')) return;
     if (!vis(el) || scrollers.has(el.id) || el.tagName === 'CANVAS' || el.tagName === 'OPTION' || el.tagName === 'SELECT') return;
     const s = getComputedStyle(el);
     if (el.scrollWidth > el.clientWidth + 2 && s.overflowX !== 'auto' && s.overflowX !== 'scroll' && el.clientWidth > 0) issues.push('text overflows ' + name(el) + ' (' + el.scrollWidth + ' > ' + el.clientWidth + ')');

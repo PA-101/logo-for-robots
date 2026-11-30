@@ -290,3 +290,22 @@ All 13 findings were fixed in one commit, in severity order. Each is checked by 
 | File | Old assertion | New assertion | Reason |
 |---|---|---|---|
 | tests/hooks.test.js | the save hook equals exactly `node --test tests/` ("the first hook is unchanged") | the save hook equals exactly `node --test` plus the pinned 19-file list. A new test checks that every file exists, the physics, parser and UI helper tests are included, the four slowest files are left out, it is a real subset, and the README names every file. | item 8 |
+## Item 9: final audit
+
+- `scripts/audit.js` ran 15 states in 7 configurations, including 1366x768, 1920x1080, and 125% and 150% zoom.
+  - The first pass flagged 105 states. Every flag came from the visually hidden LEVEL label: 1 px wide on purpose, so it always "overflows".
+  - The audit now skips `.sr-only` elements in that one check. After that: 0 issues in 112 states, and no console errors.
+- The after screenshots in `docs/screenshots/ux2/after/` were refreshed (4 configurations, 256 colours, 7.2 MB for both folders).
+- 363 tests pass. `e2e-ux.js` 36 of 36 and `e2e-markers.js` 9 of 9 at 1366x768.
+
+**Final polish, fixed:**
+
+1. cm and battery percent in every user-facing text.
+2. One failure headline, with the root-cause tag only when there are several causes.
+3. "No run yet." instead of the 3-step list.
+4. Guide line for a suggested fix ("Check the dashed path, then press APPLY FIX.") and after applying it ("Fix applied. Press RUN.").
+5. Starter comments of at most 36 characters, with an editor wide enough to show them.
+6. Bumper layouts named once (chips plus "showing B"), and the layout sentence moved into the hint.
+7. Slip force numbers shown once.
+8. A 3 s save hook; the full suite runs for commits and e2e.
+9. A clean audit and refreshed screenshots.
