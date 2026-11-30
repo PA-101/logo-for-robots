@@ -377,3 +377,21 @@ test('every starter (levels 1-9, all 150 seeds, the JUMP TO starters) has commen
   }
   for (let id = 1; id <= 9; id++) assert.ok(all[id].startsWith('; starter: has a small bug\n'), 'level ' + id);
 });
+
+// ---- final polish item 7: slip numbers once -------------------------------------------
+
+test('slip card: the cause text drops the force numbers, the bar caption gives them once', () => {
+  const exp = require('../explain.js');
+  const level = levels.getLevel(4);
+  const sim = runToEnd(level, parse('forward 450\nright 90\nforward 100\nright 90\nforward 450').program);
+  const slip = exp.explain({ result: sim.result, events: sim.events, state: sim.state, level }).causes.find((c) => c.type === 'slip');
+  const bar = ux.slipBar(sim.events, exp.fmt);
+  const shown = ux.slipCauseText(slip.text);
+  const m = /up to ([\d.]+) N, but the grip limit was ([\d.]+) N \(friction ([\d.]+)\)/.exec(slip.text);
+  assert.strictEqual(shown, slip.text.replace('They asked the floor for ' + m[0] + '.', 'They asked the floor for more force than its grip allows (friction ' + m[3] + ').'));
+  assert.notStrictEqual(shown, slip.text);
+  const card = shown + ' ' + bar.text;
+  for (const n of [m[1] + ' N', m[2] + ' N']) assert.strictEqual(card.split(n).length - 1, 1, n + ' appears once in: ' + card);
+  assert.strictEqual(ux.slipCauseText('The robot stalled.'), 'The robot stalled.', 'other causes unchanged');
+  assert.strictEqual(ux.slipCauseText(null), '');
+});

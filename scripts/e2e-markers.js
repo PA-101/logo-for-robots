@@ -51,8 +51,14 @@ async function main() {
     await p.waitFor(done, 60000);
     const slip = await p.js(`(() => { const li = [...document.querySelectorAll('#why li')].find((l) => /slipped/.test(l.textContent));
       return li ? { cause: li.querySelector('.cause').textContent, bar: (li.querySelector('.slip-text') || {}).textContent, fills: [...li.querySelectorAll('.slip-fill')].map((f) => f.style.width) } : null; })()`);
-    const m = slip && /up to ([\d.]+) N, but the grip limit was ([\d.]+) N/.exec(slip.cause);
-    check('slip cause: bar text uses the same numbers as the explanation', m && slip.bar === 'asked for ' + m[1] + ' N, grip limit ' + m[2] + ' N' && slip.fills[0] === '100%', JSON.stringify(slip));
+    // Final polish item 7: the numbers are shown once, in the bar caption. The expected caption comes
+    // from the same run simulated in Node (the simulation is deterministic).
+    const ux = require('../ui.js'), sim = require('../sim.js'), lang = require('../lang.js'), lv = require('../levels.js'), ex = require('../explain.js');
+    const ref = sim.runToEnd(lv.getLevel(4), lang.parse('forward 450\nright 90\nforward 100\nright 90\nforward 450').program);
+    const want = ux.slipBar(ref.events, ex.fmt);
+    const card = slip ? slip.cause + ' ' + slip.bar : '';
+    const once = (s) => card.split(s).length - 1 === 1;
+    check('slip card: the asked-for and grip-limit numbers appear once, in the bar caption', slip && slip.bar === want.text && once(ex.fmt(want.asked, 2) + ' N') && once(ex.fmt(want.limit, 2) + ' N') && !/ N, but /.test(slip.cause) && slip.fills[0] === '100%', JSON.stringify(slip));
     await p.js("[...document.querySelectorAll('#why .cause')].find((b) => /slipped/.test(b.textContent)).click()");
     await frame(p);
     check('slip cause click: the legend names the slip', /^SLIP at [\d.]+ s$/.test(await p.js("document.getElementById('legend-marker-text').textContent")));

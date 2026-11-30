@@ -270,3 +270,12 @@ All 13 findings were fixed in one commit, in severity order. Each is checked by 
 | tests/ui.test.js | layoutNote is "This level has 3 layouts (A, B, C) with different lengths. Your program must pass all of them." | layoutNote is exactly "3 layouts (A, B, C): your program must pass all of them."; hintText for levels 7 to 9 is exactly the hint plus that sentence, and unchanged elsewhere | item 6 |
 | tests/ui.test.js | page has `id="layout-note"` | page has no `id="layout-note"` (seed-note is still checked) | item 6 |
 | scripts/e2e-ux.js | layout note text above the arena; TELEMETRY tag empty after a switch | the hint ends with the exact sentence; no layout tag elements exist | item 6 |
+## Item 7: slip numbers once
+
+- In DIAGNOSIS the slip cause now reads "They asked the floor for more force than its grip allows (friction 0.08)."
+- The force numbers appear once, in the bar caption under it: "asked for 4.48 N, grip limit 0.78 N" (`slipCauseText`).
+- The explanation from `explain.js` keeps its numbers, because the coach's "Before:" line and the MCP output quote it.
+
+| File | Old assertion | New assertion | Reason |
+|---|---|---|---|
+| scripts/e2e-markers.js | bar text equals the numbers read from the cause text | bar text equals the caption computed from the same run in Node; each of the two numbers appears exactly once in the card; the cause text has no numbers | item 7 |

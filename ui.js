@@ -328,6 +328,14 @@
     };
   }
 
+  // The slip cause as DIAGNOSIS shows it: the force numbers move to the bar caption under it, so
+  // each number is shown once (final polish item 7). Other text is returned unchanged.
+  function slipCauseText(text) {
+    return String(text === undefined || text === null ? '' : text).replace(
+      /They asked the floor for up to [\d.]+ N, but the grip limit was [\d.]+ N \(friction ([\d.]+)\)\./,
+      'They asked the floor for more force than its grip allows (friction $1).');
+  }
+
   // Legend word for the level's slippery floor: 'ice' (grip below 0.2), 'slick floor', or null
   // when the level has none, so the legend never names a floor the arena does not draw.
   function floorLegend(level) {
@@ -507,6 +515,7 @@
     levelKeyString: levelKeyString,
     statusStrip: statusStrip,
     floorLegend: floorLegend,
+    slipCauseText: slipCauseText,
     wrapComment: wrapComment,
     COMMENT_MAX: COMMENT_MAX,
     positionAt: positionAt,
@@ -1381,13 +1390,11 @@
           tag.textContent = c.tag;
           btn.appendChild(tag);
         }
-        btn.appendChild(document.createTextNode(c.text));
+        var bar = cause.type === 'slip' ? slipBar(sim.events, L.explain.fmt) : null;
+        btn.appendChild(document.createTextNode(bar ? slipCauseText(c.text) : c.text));
         btn.addEventListener('click', function () { markCause(cause, btn); });
         li.appendChild(btn);
-        if (cause.type === 'slip') {
-          var bar = slipBar(sim.events, L.explain.fmt);
-          if (bar) li.appendChild(slipBarView(bar));
-        }
+        if (bar) li.appendChild(slipBarView(bar));   // the numbers, shown once
         ol.appendChild(li);
       });
       box.appendChild(ol);
