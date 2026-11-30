@@ -233,3 +233,23 @@ All 13 findings were fixed in one commit, in severity order. Each is checked by 
 - After APPLY FIX it says "Fix applied. Press RUN." until the next run, RESET, UNDO or a level change.
 - If the coach finds no fix, the failure text stays.
 - Tests: `guideText('fix')` and `guideText('applied')` exactly; two new browser checks (`e2e-ux.js`, 34 of 34). No assertion was replaced.
+## Item 5: starter comments fit the editor
+
+- Starter comments wrap at 36 characters, "; " included, using a new pure helper, `wrapComment`.
+  - This covers the level starters, all 150 seeds, the JUMP TO starters and the level 1 example.
+  - The first line stays "; starter: has a small bug".
+- The editor used to show only 24 characters at 1366x768, so a 36-character line would still have been cut off.
+  - The left column is now sized in ch: `calc(36ch + 3.2em + 64px)`, which is 36 characters plus the gutter, padding and a vertical scrollbar.
+  - To keep the arena usable, the right column's maximum went from 400 to 340 px.
+  - The right zone moves below at 1180 px instead of 1000 px (125% zoom on a 1366 px screen).
+  - The LEVEL label is visually hidden (still read by screen readers), the picker and seed field are a little narrower, and an empty seed note takes no space, so the Challenge header stays on one row.
+- Also fixed: after a level change, DIAGNOSIS shows "No run yet." again instead of an empty panel.
+- Not changed: code lines longer than 36 characters, for example level 9's `repeat 8 [ if wall-ahead [ ... ] ]`, still scroll sideways. Item 5 is about comment lines, and the code is the reference program.
+- Checks: a unit test on every starter's comment lines, and a browser check that measures each comment line of levels 1 to 9 against the editor's visible width at 1366x768.
+
+| File | Old assertion | New assertion | Reason |
+|---|---|---|---|
+| tests/ui.test.js | grid `minmax(270px, 320px) minmax(360px, 1fr) minmax(300px, 400px)`, breakpoint 1000 px | grid `calc(36ch + 3.2em + 64px) minmax(360px, 1fr) minmax(300px, 340px)`, gutter is 3.2em, breakpoint 1180 px keeps the left width, no zone moves below 1440 px | item 5 |
+| tests/ui.test.js | level 1 starter is "...; Goal: <objective>" on one line; other starters include "; Goal: <objective>" | the exact wrapped level 1 starter; for other levels, comment lines ≤ 36 characters and the goal lines rejoin to exactly "Goal: <objective>" | item 5 |
+| tests/ux2.test.js, tests/starters-coach.test.js | line 2 is "; <title>", line 3 is "; Goal: <objective>", and the code starts at line 4 | the comment block rejoins exactly to "<title> Goal: <objective>", every comment line ≤ 36, the goal starts its own line, and the code is every non-comment line | item 5 |
+| scripts/e2e-ux.js | after a level switch, the result panel is hidden | also "No run yet." is shown | item 3 follow-up |

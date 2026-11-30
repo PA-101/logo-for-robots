@@ -170,11 +170,15 @@ test('arena height never exceeds the room available, but keeps a usable minimum'
 });
 
 // UX redesign R15.6-R15.8: three zones, the arena takes the spare width, and the right zone stays a
-// column down to 1000 px (it used to drop below the arena under 1440 px).
+// column down to 1180 px. Final polish item 5: the left column is sized in ch so 36 characters of
+// code fit (was minmax(270px, 320px), and the breakpoint was 1000 px; logged in .kiro/ux-report.md).
 test('the arena column takes the spare width', () => {
-  assert.ok(/grid-template-columns: minmax\(270px, 320px\) minmax\(360px, 1fr\) minmax\(300px, 400px\)/.test(css));
-  const narrow = css.slice(css.indexOf('@media (max-width: 1440px)'), css.indexOf('@media (max-width: 1000px)'));
+  assert.ok(/grid-template-columns: calc\(36ch \+ 3\.2em \+ 64px\) minmax\(360px, 1fr\) minmax\(300px, 340px\)/.test(css));
+  assert.ok(/\.gutter \{[^}]*min-width: 3\.2em/.test(css), 'the column formula assumes a 3.2em gutter');
+  const narrow = css.slice(css.indexOf('@media (max-width: 1440px)'), css.indexOf('@media (max-width: 1180px)'));
   assert.ok(narrow.length > 0 && !/grid-template-columns|grid-column/.test(narrow), 'no zone moves below 1440 px');
+  const below = css.slice(css.indexOf('@media (max-width: 1180px)'));
+  assert.ok(/main \{ grid-template-columns: calc\(36ch \+ 3\.2em \+ 64px\) minmax\(320px, 1fr\); \}/.test(below), 'the left column keeps its width');
 });
 
 // ---- Auto-Fix Coach UI (task 18) -------------------------------------------------
@@ -501,13 +505,19 @@ test('levelKeyString and starterProgram: every level starts with the objective a
   assert.strictEqual(ux.levelKeyString(levelsMod.getLevel(4)), '4');
   const ch = Object.assign(levelsMod.buildLevel(genMod.generate(75)), { seed: 75, chapter: 'challenge' });
   assert.strictEqual(ux.levelKeyString(ch), 'c75');
+  // Final polish item 5: the goal is wrapped at 36 characters (was one line "; Goal: <objective>").
+  assert.strictEqual(levelsMod.getLevel(1).objective, 'Drive down the corridor, turn right and stop in the goal.');
   assert.strictEqual(ux.starterProgram(levelsMod.getLevel(1)),
-    '; starter: has a small bug\n; Level 1: First Steps\n; Goal: ' + levelsMod.getLevel(1).objective + '\nforward 200\nright 90\nforward 50\n');
+    '; starter: has a small bug\n; Level 1: First Steps\n; Goal: Drive down the corridor,\n; turn right and stop in the goal.\nforward 200\nright 90\nforward 50\n');
   for (const id of [2, 4, 7, 9]) {
     const level = levelsMod.getLevel(id);
     const s = ux.starterProgram(level);
     assert.ok(s.startsWith('; starter: has a small bug\n; Level ' + id + ': '), s);
-    assert.ok(s.includes('; Goal: ' + level.objective), s);
+    // Final polish item 5: the goal comment is wrapped, so compare its words (was includes '; Goal: ' + objective).
+    const comments = s.split('\n').filter((l) => l.startsWith(';'));
+    assert.ok(comments.every((c) => c.length <= 36), s);
+    const goalAt = comments.findIndex((c) => c.startsWith('; Goal: '));
+    assert.strictEqual(comments.slice(goalAt).map((c) => c.slice(2)).join(' '), 'Goal: ' + level.objective);
     const p = parse(s);
     assert.strictEqual(p.ok, true, 'the starter runs');
     const statuses = levelsMod.getLayouts(id).map((l) => runToEnd(l, p.program).result.status);

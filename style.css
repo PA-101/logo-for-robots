@@ -38,16 +38,18 @@ h2 { font-size: 16px; color: var(--muted); }
    the right. Side columns shrink a little before the arena does; the right zone stays a column. */
 main {
   display: grid;
-  grid-template-columns: minmax(270px, 320px) minmax(360px, 1fr) minmax(300px, 400px);
+  /* Left: 36 characters of code (starter comments wrap at 36), the 3.2em line-number gutter,
+     padding, borders and room for a vertical scrollbar (final polish item 5). */
+  grid-template-columns: calc(36ch + 3.2em + 64px) minmax(360px, 1fr) minmax(300px, 340px);
   gap: 16px;
   align-items: start;
 }
 @media (max-width: 1440px) {
   .tagline { display: none; }   /* keeps the header and JUMP TO on one line */
 }
-/* Very narrow windows (for example 150% zoom on a 1366 px screen): the right zone moves below. */
-@media (max-width: 1000px) {
-  main { grid-template-columns: minmax(250px, 300px) minmax(320px, 1fr); }
+/* Narrow windows (125% or 150% zoom on a 1366 px screen): the right zone moves below. */
+@media (max-width: 1180px) {
+  main { grid-template-columns: calc(36ch + 3.2em + 64px) minmax(320px, 1fr); }
   #info-panel { grid-column: 1 / -1; position: static; max-height: none; }
 }
 .panel {
@@ -401,9 +403,12 @@ option { color: var(--fg); }
 .slip-fill.asked { background: var(--warn); }
 .slip-fill.limit { background: var(--fg); }
 .slip-text { margin: 2px 0 0; color: var(--warn); text-shadow: none; }/* One header bar: LEVEL, the picker and (for Challenge) SEED, PREV, NEXT fit on one row at 1366 px. */
-.arena-head { gap: 6px 10px; }
+.arena-head { gap: 6px 8px; }
 .level-pick { gap: 6px; }
-.level-pick select { width: 224px; padding: 2px 4px; }
+.level-pick select { width: 216px; padding: 2px 4px; margin-left: 0; }
 .seed-row { gap: 6px; }
-.seed-row input { width: 4.4em; }.tele-detail { margin: 0; color: var(--muted); white-space: pre-line; }
+.seed-row input { width: 4em; }.tele-detail { margin: 0; color: var(--muted); white-space: pre-line; }
 .why ol.single { list-style: none; padding-left: 0; }
+/* Visually hidden, still read by screen readers. */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.seed-note:empty { display: none; }

@@ -6,8 +6,8 @@
 
   var EXAMPLE_PROGRAM = [
     '; Level 1: First Steps',
-    '; Drive down the corridor, turn right,',
-    '; and roll into the goal.',
+    '; Drive down the corridor, turn',
+    '; right, and roll into the goal.',
     'forward 200',
     'right 90',
     'forward 100',
@@ -131,15 +131,15 @@
       return {
         label: 'Challenge ' + seed, key: 'c' + seed, match: { seed: seed },
         title: 'Generated level, seed ' + seed + '. Loads a program with one leg of the route too short.',
-        starter: '; Challenge ' + seed + ': one leg of this route is too short.\n; Run it, then press SUGGEST A FIX.\n' + halveLast(gn.generate(seed).reference) + '\n'
+        starter: wrapComment('Challenge ' + seed + ': one leg of this route is too short.').concat(wrapComment('Run it, then press SUGGEST A FIX.')).join('\n') + '\n' + halveLast(gn.generate(seed).reference) + '\n'
       };
     };
     return [
       { label: 'Basics 1-3', key: '1', match: { chapter: 1 }, starter: EXAMPLE_PROGRAM,
         title: 'Chapter 1, levels 1 to 3. Loads level 1 with a program that reaches the goal.' },
-      { label: 'Grip and Power 4-6', key: '4', match: { chapter: 2 }, starter: '; Level 4 at full power: watch the wheels slip on the ice.\n; Then press SUGGEST A FIX.\n' + noPower(lv.getLevel(4).reference) + '\n',
+      { label: 'Grip and Power 4-6', key: '4', match: { chapter: 2 }, starter: wrapComment('Level 4 at full power: watch the wheels slip on the ice.').concat(wrapComment('Then press SUGGEST A FIX.')).join('\n') + '\n' + noPower(lv.getLevel(4).reference) + '\n',
         title: 'Chapter 2, levels 4 to 6. Loads level 4 at full power, so the wheels slip on the ice.' },
-      { label: 'Bumpers 7-9', key: '7', match: { chapter: 3 }, starter: '; Level 7 with distances measured on layout A.\n; Check the layout chips after the run.\nforward 150\nright 90\nforward 50\n',
+      { label: 'Bumpers 7-9', key: '7', match: { chapter: 3 }, starter: wrapComment('Level 7 with distances measured on layout A.').concat(wrapComment('Check the layout chips after the run.')).join('\n') + '\nforward 150\nright 90\nforward 50\n',
         title: 'Chapter 3, levels 7 to 9. Loads level 7 with distances that only fit layout A.' },
       challenge(75),
       challenge(150)
@@ -343,13 +343,35 @@
     return level.chapter === 'challenge' ? 'c' + level.seed : String(level.id);
   }
 
-  // Starter text for a level: the passing example on level 1, otherwise the title and objective
-  // as comments (comments alone are "nothing to run", so this never runs a hidden solution).
+  // Comment lines of at most COMMENT_MAX characters ("; " included), split at spaces, so starter
+  // comments fit the editor at 1366x768 without being cut off (final polish item 5).
+  var COMMENT_MAX = 36;
+  function wrapComment(text, max) {
+    var limit = Math.max(8, max || COMMENT_MAX) - 2;
+    var words = String(text === undefined || text === null ? '' : text).split(/\s+/).filter(Boolean);
+    var lines = [], cur = '';
+    words.forEach(function (w) {
+      while (w.length > limit) {                 // a word longer than a line is split
+        if (cur) { lines.push(cur); cur = ''; }
+        lines.push(w.slice(0, limit));
+        w = w.slice(limit);
+      }
+      if (!cur) cur = w;
+      else if (cur.length + 1 + w.length <= limit) cur += ' ' + w;
+      else { lines.push(cur); cur = w; }
+    });
+    if (cur || !lines.length) lines.push(cur);
+    return lines.map(function (l) { return ('; ' + l).replace(/\s+$/, ''); });
+  }
+
+  // Starter text for a level: a comment block (the bug note, the title, the goal) and the
+  // reference program with one number made smaller, so the first run fails.
   function starterProgram(level) {
     if (!level) return EXAMPLE_PROGRAM;
     var v = objectiveView(level);
     var body = buggyStarter(level);
-    return '; starter: has a small bug\n; ' + v.title + '\n; Goal: ' + v.objective + '\n' + (body ? body + '\n' : '');
+    var head = ['; starter: has a small bug'].concat(wrapComment(v.title), wrapComment('Goal: ' + v.objective));
+    return head.join('\n') + '\n' + (body ? body + '\n' : '');
   }
 
   // The level's reference program with the number of its last numeric command reduced, so the
@@ -477,6 +499,8 @@
     levelKeyString: levelKeyString,
     statusStrip: statusStrip,
     floorLegend: floorLegend,
+    wrapComment: wrapComment,
+    COMMENT_MAX: COMMENT_MAX,
     positionAt: positionAt,
     slipBar: slipBar,
     guideText: guideText,
@@ -687,6 +711,7 @@
     app.verdictLine = null;
     app.combined = null;
     app.rootType = null;
+    if (el.firstSteps) el.firstSteps.hidden = false;   // "No run yet." until the next run ends
     el.status.setAttribute('data-verdict', '');
     setGuide();
     selectTab(tabForState('ready', app.tab));

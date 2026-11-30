@@ -158,10 +158,14 @@ function starterCase(level, layouts) {
   const lines = s.split('\n');
   assert.strictEqual(lines[0], '; starter: has a small bug');
   const v = ux.objectiveView(level);
-  assert.strictEqual(lines[1], '; ' + v.title);
-  assert.strictEqual(lines[2], '; Goal: ' + v.objective);
+  // Final polish item 5: the title and goal are wrapped into comment lines of at most 36 characters
+  // (was: one line each). Joined back, the words are exactly the title and the goal.
+  const comments = lines.slice(1, lines.findIndex((l, k) => k > 0 && !l.startsWith(';')));
+  for (const c of lines.filter((l) => l.startsWith(';'))) assert.ok(c.length <= 36, 'comment too long: ' + c);
+  assert.strictEqual(comments.map((c) => c.slice(2)).join(' '), v.title + ' Goal: ' + v.objective);
+  assert.ok(comments.some((c) => c.startsWith('; Goal: ')), 'the goal starts its own line');
   // The code is the reference with exactly one number made smaller.
-  const code = lines.slice(3).filter((l) => l.trim()).join('\n');
+  const code = lines.filter((l) => l.trim() && !l.startsWith(';')).join('\n');
   const a = level.reference.split(/(\d+(?:\.\d+)?)/), b = code.split(/(\d+(?:\.\d+)?)/);
   assert.strictEqual(a.length, b.length, 'same shape as the reference');
   const diffs = a.map((x, i) => [x, b[i]]).filter(([x, y]) => x !== y);
@@ -348,4 +352,28 @@ test('user-facing text uses cm and battery percent: no metres and no coulombs', 
   for (const seed of [1, 75, 150]) { const d = gen.generate(seed); texts.push(d.title, d.objective, d.hint); }
   for (const t of texts) assert.ok(!bad.test(t), JSON.stringify(t));
   assert.ok(texts.some((t) => / cm short of the goal\./.test(t)) && texts.some((t) => /% of the battery/.test(t)));
+});
+
+// ---- final polish item 5: starter comments fit the editor ----------------------------
+
+test('wrapComment: lines of at most 36 characters, split at spaces, words kept in order', () => {
+  assert.deepStrictEqual(ux.wrapComment('Goal: Drive down the corridor, turn right and stop in the goal.'),
+    ['; Goal: Drive down the corridor,', '; turn right and stop in the goal.']);
+  assert.deepStrictEqual(ux.wrapComment('short'), ['; short']);
+  assert.deepStrictEqual(ux.wrapComment(''), [';']);
+  const long = ux.wrapComment('x'.repeat(80));
+  assert.ok(long.every((l) => l.length <= 36) && long.map((l) => l.slice(2)).join('') === 'x'.repeat(80));
+  assert.doesNotThrow(() => ux.wrapComment(null));
+  assert.strictEqual(ux.COMMENT_MAX, 36);
+});
+
+test('every starter (levels 1-9, all 150 seeds, the JUMP TO starters) has comment lines of at most 36 characters', () => {
+  const all = [ux.EXAMPLE_PROGRAM];
+  for (let id = 1; id <= 9; id++) all.push(ux.starterProgram(levels.getLevel(id)));
+  for (let seed = 1; seed <= 150; seed++) all.push(ux.starterProgram(Object.assign(levels.buildLevel(gen.generate(seed)), { seed, chapter: 'challenge' })));
+  for (const s of ux.shortcutList(levels, gen)) all.push(s.starter);
+  for (const s of all) {
+    for (const line of s.split('\n')) if (line.startsWith(';')) assert.ok(line.length <= 36, JSON.stringify(line));
+  }
+  for (let id = 1; id <= 9; id++) assert.ok(all[id].startsWith('; starter: has a small bug\n'), 'level ' + id);
 });

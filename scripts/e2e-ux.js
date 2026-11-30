@@ -87,9 +87,9 @@ async function main() {
     await p.js(pick('7'));
     const sw = await p.js(`(() => ({ status: document.getElementById('status').textContent, panel: document.getElementById('result-panel').hidden,
       chips: document.getElementById('layout-chips').hidden, code: document.getElementById('code').value,
-      note: document.getElementById('layout-note').textContent, tag: document.getElementById('telemetry-layout').textContent,
+      note: document.getElementById('layout-note').textContent, tag: document.getElementById('telemetry-layout').textContent, noRun: !document.getElementById('first-steps').hidden,
       jump: [...document.querySelectorAll('#shortcuts .btn.active')].map((b) => b.textContent) }))()`);
-    check('switch: result, chips and layout tag reset', /^t 0\.0 s  \|  READY  \|  slips so far: 0$/.test(sw.status) && sw.panel && sw.chips && sw.tag === '', JSON.stringify(sw).slice(0, 120));
+    check('switch: result, chips and layout tag reset, DIAGNOSIS says No run yet.', /^t 0\.0 s  \|  READY  \|  slips so far: 0$/.test(sw.status) && sw.panel && sw.chips && sw.tag === '' && sw.noRun, JSON.stringify(sw).slice(0, 120));
     check('switch: editor shows the new level starter', sw.code.startsWith('; starter: has a small bug\n; Level 7: Dark Corridor') && sw.code.includes('; Goal: ') && sw.code.includes('until-bump'), sw.code.split('\n')[0]);
     check('layouts explained before the run', /3 layouts \(A, B, C\)/.test(sw.note), sw.note);
     check('jump-to: active button follows the level', sw.jump.join() === 'Bumpers 7-9', sw.jump.join());
@@ -199,6 +199,20 @@ async function main() {
     const h2 = await p.js("({ s: document.getElementById('status').textContent, t: document.getElementById('status').textContent.split(' s')[0] })");
     check('hidden mid-run: the run pauses without errors', h1.v === 'hidden' && h1.t === h2.t && /RUNNING/.test(h2.s), JSON.stringify([h1, h2]));
     await p.open('skipboot');
+
+    // Starter comments fit the editor (final polish item 5): measure each comment line of each
+    // level's starter against the editor's visible width.
+    await p.js("localStorage.clear()");
+    await p.open('skipboot');
+    const cut = [];
+    for (const id of ['1', '2', '3', '4', '5', '6', '7', '8', '9']) {
+      await p.js(pick(id));
+      cut.push(...await p.js(`(() => { const c = document.getElementById('code'), s = getComputedStyle(c);
+        const ctx = document.createElement('canvas').getContext('2d'); ctx.font = s.font;
+        const room = c.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight);
+        return c.value.split('\\n').filter((l) => l.startsWith(';') && ctx.measureText(l).width > room).map((l) => ${JSON.stringify('')} + l); })()`));
+    }
+    check('starter comments are not cut off in the editor', cut.length === 0, JSON.stringify(cut.slice(0, 3)));
 
     // Blocked storage never breaks the page
     await p.js("void Object.defineProperty(window, 'localStorage', { configurable: true, get() { throw new Error('blocked'); } })");

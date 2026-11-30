@@ -15,10 +15,14 @@ function starterCase(level, layouts) {
   const lines = s.split('\n');
   assert.strictEqual(lines[0], '; starter: has a small bug');
   const v = ux.objectiveView(level);
-  assert.strictEqual(lines[1], '; ' + v.title);
-  assert.strictEqual(lines[2], '; Goal: ' + v.objective);
+  // Final polish item 5: the title and goal are wrapped into comment lines of at most 36 characters
+  // (was: one line each). Joined back, the words are exactly the title and the goal.
+  const comments = lines.slice(1, lines.findIndex((l, k) => k > 0 && !l.startsWith(';')));
+  for (const c of lines.filter((l) => l.startsWith(';'))) assert.ok(c.length <= 36, 'comment too long: ' + c);
+  assert.strictEqual(comments.map((c) => c.slice(2)).join(' '), v.title + ' Goal: ' + v.objective);
+  assert.ok(comments.some((c) => c.startsWith('; Goal: ')), 'the goal starts its own line');
   // The code is the reference with exactly one number made smaller.
-  const code = lines.slice(3).filter((l) => l.trim()).join('\n');
+  const code = lines.filter((l) => l.trim() && !l.startsWith(';')).join('\n');
   const a = level.reference.split(/(\d+(?:\.\d+)?)/), b = code.split(/(\d+(?:\.\d+)?)/);
   assert.strictEqual(a.length, b.length, 'same shape as the reference');
   const diffs = a.map((x, i) => [x, b[i]]).filter(([x, y]) => x !== y);
