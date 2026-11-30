@@ -231,3 +231,12 @@ Start: `c37c4f7` on `overnight`, 363 tests. `origin/overnight` and `origin/main`
   2. `product.md` says saving is out of scope, but the editor remembers each level's program in browser storage.
   3. The slowest ice seeds take over 2 minutes even at 4x.
   4. The `[YOU:]` placeholders in five docs are yours to fill.
+# Final close-out run (branch overnight)
+
+Start: `0c0d5a1` on `overnight`, the same as `origin/overnight`, with a clean working tree. You had already committed and pushed the previous run's leftover files. The laptop is on AC (battery 100%, status 2).
+
+## Item 1: steering sync (authorized by you)
+
+- `.kiro/steering/product.md`: a new "Remembering work" paragraph says the app remembers the last level and each level's program in the browser's localStorage (R15.15). There are no accounts and no server, and storage is never required. The out-of-scope list now says "saving to files or a server" instead of "saving".
+- `.kiro/steering/tech.md`: a new platform rule. `ui.js` keeps the last level and the programs in `localStorage` under keys starting with `lfr.`, through `createStore` (try/catch on every access). Storage is optional, and logic files never touch it.
+- This settles the open point from the spec audit (B1). Full suite: 378 of 378, 31.7 s.
