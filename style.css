@@ -412,3 +412,8 @@ option { color: var(--fg); }
 /* Visually hidden, still read by screen readers. */
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .seed-note:empty { display: none; }.chips .chips-shown { margin-left: 4px; }
+/* ---- Watch demo ---------------------------------------------------------- */
+.demo-btn.stop { border-color: var(--warn); color: var(--warn); }
+.guide.tour { color: var(--warn); text-shadow: none; }
+.guide.tour::before { content: "DEMO "; font-weight: bold; }
+[inert] { opacity: 0.92; }

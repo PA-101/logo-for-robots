@@ -67,3 +67,31 @@ Start: `c37c4f7` on `overnight`, 363 tests. `origin/overnight` and `origin/main`
 - There is no `.gitignore` in the repo, so nothing ignores `.kiro`, `docs` or `tests`. `.scratch/` is excluded through `.git/info/exclude`.
 - A search of tracked files for absolute paths (`C:\Users`, `/Users/`, `/home/`) found only a test fixture string in `tests/hooks.test.js` (`C:\proj\levels.js`). A search for tokens or keys found nothing.
 - Added `docs/screenshots/hooks/README.md`. The screenshots themselves are added by hand.
+
+- Item 1 commit: `06ac184` (363 tests). The push to `origin overnight` worked (`c53d678..06ac184`).
+
+## Item 2: Watch demo
+
+- A "Watch demo" button sits next to COMMANDS and Export code.
+- The tour is plain data (`TOUR_STEPS` in `ui.js`), and each step calls an existing UI function:
+  1. Load the level 1 starter: "A program with a small bug".
+  2. RUN.
+  3. The failure on the DIAGNOSIS tab.
+  4. A click on the first cause, which puts the marker ring on the map.
+  5. SUGGEST A FIX, with the dashed path.
+  6. APPLY FIX.
+  7. RUN.
+  8. The pass on the TELEMETRY tab.
+  9. "Fixed. Now try the ice levels."
+- It plays at 4x and took 23.4 s in the browser check.
+- Captions go in the guide line, the existing `aria-live` region, and never over the arena.
+- While it plays:
+  - the rest of the page is `inert`;
+  - a capture-phase guard drops every other click, change, input and key event, including script-made ones;
+  - storage is a read-only wrapper.
+- Esc or the "Stop demo" button (the same button) cancels it. Afterwards the user's level, program text, tab and speed are restored.
+- Tests:
+  - `tests/demo.test.js` (6 tests): the order of actions, the captions, the estimate under 35 s with the real level 1 runs, the starter fails and the coach's fix passes, `readOnlyStore`, the button in the page.
+  - `scripts/e2e-demo.js`, 12 of 12: (a) it finishes in under 35 s, the captions come in order, the page is inert while it plays, state is restored and storage is unchanged; (b) cancelling right away, with Esc mid-run, and during the coach step all restore state; (c) RUN, a level change, typing, RESET, speed, tabs and Ctrl+Enter during the tour change nothing, and the tour still finishes and restores.
+  - `e2e-ux.js` 36 of 36 and `e2e-markers.js` 9 of 9 still pass.
+- Looks wrong or limited: none found in testing. One limit: if the browser tab is hidden during the tour, animation frames stop, and a wait longer than 15 s ends the tour and restores the user's state.

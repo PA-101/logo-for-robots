@@ -283,6 +283,46 @@
   };
   function guideText(phase) { return GUIDE[phase] || GUIDE.ready; }
 
+  // ---- Watch demo: the tour script, as data ------------------------------
+  // Each step runs one existing UI action, shows its caption in the guide line, optionally waits
+  // for the run or the coach to finish, then holds for `hold` ms. The tour runs at 4x speed.
+  var TOUR_SPEED = 4;
+  var TOUR_WAIT_LIMIT_MS = 15000;      // a wait that takes longer than this ends the tour
+  var TOUR_ACTIONS = ['load', 'run', 'diagnosis', 'cause', 'suggest', 'apply', 'pass', 'end'];
+  var TOUR_STEPS = [
+    { action: 'load', caption: 'A program with a small bug', hold: 2500 },
+    { action: 'run', caption: 'RUN: watch the robot drive', wait: 'run', hold: 600 },
+    { action: 'diagnosis', caption: 'It fails. DIAGNOSIS says why', hold: 2500 },
+    { action: 'cause', caption: 'A cause marks where it happened on the map', hold: 2500 },
+    { action: 'suggest', caption: 'SUGGEST A FIX tries small changes', wait: 'coach', hold: 2800 },
+    { action: 'apply', caption: 'The dashed path passes, so APPLY FIX', hold: 2200 },
+    { action: 'run', caption: 'RUN again', wait: 'run', hold: 600 },
+    { action: 'pass', caption: 'It passes: TELEMETRY shows speed, current and battery', hold: 2800 },
+    { action: 'end', caption: 'Fixed. Now try the ice levels.', hold: 3000 }
+  ];
+  // Upper estimate of the tour length in ms: every hold, plus each run at TOUR_SPEED and a
+  // budget for the coach. runSeconds: simulated seconds of the runs, in order.
+  function tourEstimate(steps, runSeconds, coachMs) {
+    var list = Array.isArray(steps) ? steps : [], runs = Array.isArray(runSeconds) ? runSeconds.slice() : [];
+    var ms = 0;
+    list.forEach(function (s) {
+      ms += Math.max(0, Number(s && s.hold) || 0);
+      if (s && s.wait === 'run') ms += 1000 * (Number(runs.shift()) || 0) / TOUR_SPEED + 300;
+      if (s && s.wait === 'coach') ms += Number(coachMs) || 0;
+    });
+    return ms;
+  }
+  // The store the tour uses: reads go through, writes do nothing, so the tour never writes to
+  // browser storage.
+  function readOnlyStore(store) {
+    var s = store || {};
+    var get = function (name) { return function (k) { return typeof s[name] === 'function' ? s[name](k) : null; }; };
+    return {
+      getProgram: get('getProgram'), getLastLevel: get('getLastLevel'),
+      setProgram: function () { return false; }, setLastLevel: function () { return false; }
+    };
+  }
+
   // Which right-hand tab to show (R15.8): TELEMETRY while running and on a pass, DIAGNOSIS on a
   // failure, and before a run whatever tab is already selected (DIAGNOSIS at first).
   function tabForState(phase, current) {
@@ -515,6 +555,12 @@
     levelKeyString: levelKeyString,
     statusStrip: statusStrip,
     floorLegend: floorLegend,
+    TOUR_STEPS: TOUR_STEPS,
+    TOUR_ACTIONS: TOUR_ACTIONS,
+    TOUR_SPEED: TOUR_SPEED,
+    TOUR_WAIT_LIMIT_MS: TOUR_WAIT_LIMIT_MS,
+    tourEstimate: tourEstimate,
+    readOnlyStore: readOnlyStore,
     slipCauseText: slipCauseText,
     wrapComment: wrapComment,
     COMMENT_MAX: COMMENT_MAX,
@@ -900,6 +946,12 @@
   }
 
   function setGuide() {
+    // During Watch demo the guide line (an aria-live region) carries the tour caption.
+    if (app.tour) {
+      if (el.guide.textContent !== app.tour.caption) el.guide.textContent = app.tour.caption;
+      el.guide.className = 'guide tour';
+      return;
+    }
     var phase = currentPhase();
     el.guide.textContent = guideText(phase);
     el.guide.className = 'guide' + (phase === 'fail' ? ' fail' : phase === 'pass' ? ' pass' : '');
@@ -1465,6 +1517,115 @@
     if (g) g.hidden = true;
   }
 
+  // ---- Watch demo: the runner -------------------------------------------
+  // Plays TOUR_STEPS with the same functions the buttons call. While it plays the rest of the page
+  // is inert, a capture-phase guard drops every other click, change, input and key event (Esc
+  // stops the tour), and storage is read-only. Afterwards the user's level, program text, tab and
+  // speed are put back.
+  var TOUR_INERT = ['header.top', '#arena-panel', '#info-panel', '#editor-panel .editor', '#editor-panel .controls',
+    '#messages', '#commands-btn', '#export', '#commands-pop'];
+
+  function tourDo(fn) {
+    var t = app.tour;
+    if (!t) return;
+    t.internal = true;
+    try { fn(); } finally { if (app.tour === t) { t.internal = false; t.code = el.code.value; } }
+  }
+
+  var TOUR_RUN = {
+    load: function () { loadLevel({ kind: 'level', id: 1 }, { text: starterProgram(L.levels.getLevel(1)) }); },
+    run: function () { run(); },
+    diagnosis: function () { selectTab('diagnosis'); },
+    cause: function () { var b = el.why.querySelector('.cause'); if (b) b.click(); },
+    suggest: function () { startCoach(); },
+    apply: function () { if (app.coach && app.coach.result && app.coach.result.found) applyFix(app.coach.result); },
+    pass: function () { selectTab('telemetry'); },
+    end: function () {}
+  };
+
+  function setTourLock(on) {
+    TOUR_INERT.forEach(function (sel) {
+      Array.prototype.forEach.call(document.querySelectorAll(sel), function (n) {
+        if (on) n.setAttribute('inert', ''); else n.removeAttribute('inert');
+      });
+    });
+    var b = $('demo');
+    b.textContent = on ? 'Stop demo' : 'Watch demo';
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    b.title = on ? 'Stop the demo (Esc) and get your program back' : 'Play a 30-second tour: a failing program, its diagnosis and the coach\'s fix';
+    b.classList.toggle('stop', on);
+  }
+
+  function startTour() {
+    if (app.tour) return;
+    if (app.setCommands) app.setCommands(false);
+    var dlg = $('export-dialog');
+    if (dlg && dlg.open && typeof dlg.close === 'function') dlg.close();
+    app.tour = {
+      i: -1, caption: '', timer: null, poll: null, internal: false, store: app.store,
+      saved: { key: parseLevelKey(levelKeyString(app.level)), text: el.code.value, tab: app.tab, speed: app.speed }
+    };
+    app.store = readOnlyStore(app.tour.store);
+    setTourLock(true);
+    tourDo(function () { app.setSpeed(TOUR_SPEED); });
+    nextTourStep();
+  }
+
+  function nextTourStep() {
+    var t = app.tour;
+    if (!t) return;
+    t.i++;
+    var step = TOUR_STEPS[t.i];
+    if (!step) { endTour(); return; }
+    t.caption = step.caption;
+    setGuide();
+    tourDo(TOUR_RUN[step.action]);
+    var started = Date.now();
+    var done = function () {
+      if (step.wait === 'run') return !app.running && app.ended;
+      if (step.wait === 'coach') return !!(app.coach && app.coach.search.done);
+      return true;
+    };
+    t.poll = setInterval(function () {
+      if (app.tour !== t) { clearInterval(t.poll); return; }
+      if (done()) { clearInterval(t.poll); t.poll = null; t.caption = step.caption; setGuide(); t.timer = setTimeout(nextTourStep, step.hold); }
+      else if (Date.now() - started > TOUR_WAIT_LIMIT_MS) { clearInterval(t.poll); endTour(); }
+    }, 100);
+  }
+
+  // Ends the tour (finished, Stop, Esc or a wait that took too long) and restores the user's state.
+  function endTour() {
+    var t = app.tour;
+    if (!t) return;
+    clearTimeout(t.timer);
+    clearInterval(t.poll);
+    app.tour = null;
+    reset();                                          // stops a run or a coach search in progress
+    loadLevel(t.saved.key, { text: t.saved.text });   // still with the read-only store
+    app.store = t.store;
+    app.setSpeed(t.saved.speed);
+    selectTab(t.saved.tab);
+    setTourLock(false);
+    setGuide();
+    $('demo').focus();
+  }
+
+  // Capture-phase guard: while the tour plays, only the Stop button and Esc get through.
+  function tourGuard(e) {
+    var t = app.tour;
+    if (!t || t.internal) return;
+    if (e.type === 'keydown' && e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); endTour(); return; }
+    var demo = $('demo');
+    if (e.target === demo) return;
+    if (e.type === 'keydown' && (e.key === 'Tab' || e.key === 'Shift')) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    // A script may have changed a control's value before the event: put it back.
+    if (e.target === el.level) el.level.value = app.level.chapter === 'challenge' ? CHALLENGE_VALUE : String(app.level.id);
+    if (e.target === el.seed) el.seed.value = String(app.seed);
+    if (e.target === el.code && typeof t.code === 'string') el.code.value = t.code;
+  }
+
   // ---- Auto-Fix Coach -----------------------------------------------------
   // The coach tries small changes to the numbers in the program and simulates each one.
   function coachBusy() { return !!(app.coach && !app.coach.search.done); }
@@ -1860,6 +2021,11 @@
       b.addEventListener('click', function () { setSpeed(+b.getAttribute('data-speed')); });
     });
     setSpeed(opts.speed ? +opts.speed : 1);
+    app.setSpeed = setSpeed;
+
+    // Watch demo: the button starts the tour and, while it plays, stops it.
+    $('demo').addEventListener('click', function () { if (app.tour) endTour(); else startTour(); });
+    ['click', 'change', 'input', 'keydown', 'keyup', 'submit'].forEach(function (type) { document.addEventListener(type, tourGuard, true); });
 
     // Right-hand tabs: click, or Left/Right/Home/End while a tab has focus.
     [el.tabDiagnosis, el.tabTelemetry].forEach(function (tab) {
