@@ -122,8 +122,8 @@ test('status line names the same root cause as the "Why did it fail?" panel', ()
     const exp = explainRun(id, text);
     const line = statusLine(exp, fmt);
     assert.strictEqual(line.kind, 'fail');
-    assert.ok(line.text.startsWith('FAIL: ' + exp.title + ' '), JSON.stringify(text) + ' -> ' + line.text);
-    assert.ok(line.text.includes('root cause, at ' + fmt(exp.causes[0].t, 1) + ' s'), line.text);
+    // Final polish item 2: one headline, "FAIL: <title> (at T s)" (was "... (root cause, at T s). See ...").
+    assert.strictEqual(line.text, 'FAIL: ' + exp.title + ' (at ' + fmt(exp.causes[0].t, 1) + ' s)', JSON.stringify(text));
     assert.strictEqual(exp.causes[0].root, true);
   }
 });
@@ -262,7 +262,15 @@ test('result panel: every failure uses the same heading, just the reasons, and t
     assert.strictEqual(v.heading, 'WHY DID IT FAIL?');
     assert.strictEqual(v.showCoach, true);
     assert.strictEqual(v.causes.length, exp.causes.length);
-    assert.strictEqual(v.causes[0].tag, 'LIKELY ROOT CAUSE at ' + fmt(exp.causes[0].t, 1) + ' s');
+    // Final polish item 2: the root-cause tag only when there is more than one cause (was always
+    // "LIKELY ROOT CAUSE at T s").
+    if (exp.causes.length > 1) {
+      assert.strictEqual(v.causes[0].tag, 'ROOT CAUSE at ' + fmt(exp.causes[0].t, 1) + ' s');
+      for (let k = 1; k < v.causes.length; k++) assert.strictEqual(v.causes[k].tag, 'ALSO at ' + fmt(exp.causes[k].t, 1) + ' s');
+    } else {
+      assert.strictEqual(v.causes[0].tag, '', 'a single cause has no tag');
+    }
+    assert.ok(!/LIKELY/.test(JSON.stringify(v)), 'no "LIKELY ROOT CAUSE" line');
     // the status line names the same root cause
     assert.ok(statusLine(exp, fmt).text.includes(exp.title));
     const words = JSON.stringify(v) + statusLine(exp, fmt).text;

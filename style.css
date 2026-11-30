@@ -407,3 +407,4 @@ option { color: var(--fg); }
 .level-pick select { width: 224px; padding: 2px 4px; }
 .seed-row { gap: 6px; }
 .seed-row input { width: 4.4em; }.tele-detail { margin: 0; color: var(--muted); white-space: pre-line; }
+.why ol.single { list-style: none; padding-left: 0; }

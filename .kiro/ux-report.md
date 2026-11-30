@@ -209,3 +209,13 @@ All 13 findings were fixed in one commit, in severity order. Each is checked by 
 | tests/compat.test.js | whole coach result byte-identical to the golden fixture | every field except the explanation still byte-identical. The explanation equals the recorded text after a fixed unit conversion (written out in the test), and the recorded coulomb figure must still equal a fresh run. The fixture is not regenerated. | item 1; the fixture must not be regenerated |
 | tests/objectives.test.js, tests/ux2.test.js | objective length in metres | the same exact sentence with the length in cm | item 1 |
 | tests/ui.test.js | units line names "C (coulombs)" | the exact new units line, and no coulombs on the page outside the export dialog | item 1 |
+## Item 2: one headline
+
+- DIAGNOSIS shows the headline once, for example "FAIL: Stopped short of the goal (at 5.8 s)".
+- A single cause appears without a number or tag.
+- With more than one cause, the tags read "ROOT CAUSE at T s" and "ALSO at T s". "LIKELY ROOT CAUSE" is gone.
+
+| File | Old assertion | New assertion | Reason |
+|---|---|---|---|
+| tests/ui.test.js | status line starts with "FAIL: <title> " and includes "root cause, at T s" | status line equals "FAIL: <title> (at T s)" exactly | item 2 |
+| tests/ui.test.js | first cause tag equals "LIKELY ROOT CAUSE at T s" | with several causes, tags equal "ROOT CAUSE at T s" and "ALSO at T s" exactly; a single cause has an empty tag; "LIKELY" appears nowhere | item 2 |

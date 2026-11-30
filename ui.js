@@ -45,11 +45,10 @@
     if (!exp || exp.verdict === 'RUNNING') return { kind: '', text: 'RUNNING...' };
     if (exp.verdict === 'PASS') return { kind: 'pass', text: 'PASS: ' + exp.summary };
     var root = exp.causes && exp.causes[0];
-    if (!root) return { kind: 'fail', text: 'FAIL: run failed. See "Why did it fail?"' };
-    return {
-      kind: 'fail',
-      text: 'FAIL: ' + exp.title + ' (root cause, at ' + f(root.t, 1) + ' s). See "Why did it fail?"'
-    };
+    if (!root) return { kind: 'fail', text: 'FAIL: run failed.' };
+    // The one headline in DIAGNOSIS. "root cause" appears only on the cause tags, and only when
+    // there is more than one cause (final polish item 2).
+    return { kind: 'fail', text: 'FAIL: ' + exp.title + ' (at ' + f(root.t, 1) + ' s)' };
   }
 
   // Line-by-line diff for the coach view. The coach never adds or removes lines, so lines
@@ -91,8 +90,10 @@
       var s = String(exp.summary || 'Reached the goal.');
       return { visible: true, heading: 'RESULT', kind: 'pass', line: 'PASS: ' + s.charAt(0).toLowerCase() + s.slice(1), causes: [], showCoach: false };
     }
-    var causes = (exp.causes || []).map(function (c) {
-      return { root: !!c.root, text: c.text, tag: (c.root ? 'LIKELY ROOT CAUSE' : 'ALSO') + ' at ' + f(c.t, 1) + ' s' };
+    // A single cause needs no tag: the headline already gives its name and time.
+    var list = exp.causes || [];
+    var causes = list.map(function (c) {
+      return { root: !!c.root, text: c.text, tag: list.length > 1 ? (c.root ? 'ROOT CAUSE' : 'ALSO') + ' at ' + f(c.t, 1) + ' s' : '' };
     });
     return { visible: true, heading: 'WHY DID IT FAIL?', kind: 'fail', line: causes.length ? '' : String(exp.summary || ''), causes: causes, showCoach: true };
   }
@@ -807,7 +808,7 @@
     if (combined.multi && !combined.pass) line.text = line.text.replace(/^FAIL: /, 'FAIL: layout ' + layoutName + ': ');
     if (combined.multi && combined.pass) line.text = line.text.replace(/^PASS: /, 'PASS on all ' + combined.chips.length + ' layouts. Slowest, layout ' + layoutName + ': ');
     // The verdict sentence heads the result panel; the status line stays time/state/slips.
-    app.verdictLine = { kind: line.kind, text: line.text.replace(/ See "Why did it fail\?"$/, '') };
+    app.verdictLine = { kind: line.kind, text: line.text };
     el.status.setAttribute('data-verdict', app.verdictLine.text);   // for the browser check scripts
     updateReadout();
     renderChips(combined);
@@ -1339,6 +1340,7 @@
         box.appendChild(note);
       }
       var ol = document.createElement('ol');
+      if (view.causes.length === 1) ol.className = 'single';   // one cause: no number, no tag
       view.causes.forEach(function (c, i) {
         var cause = r.causes[i] || {};
         var li = document.createElement('li');
@@ -1347,10 +1349,12 @@
         btn.type = 'button';
         btn.className = 'cause';
         btn.title = 'Show where the robot was at ' + L.explain.fmt(cause.t, 1) + ' s';
-        var tag = document.createElement('span');
-        tag.className = c.root ? 'root' : 'tag';
-        tag.textContent = c.tag;
-        btn.appendChild(tag);
+        if (c.tag) {
+          var tag = document.createElement('span');
+          tag.className = c.root ? 'root' : 'tag';
+          tag.textContent = c.tag;
+          btn.appendChild(tag);
+        }
         btn.appendChild(document.createTextNode(c.text));
         btn.addEventListener('click', function () { markCause(cause, btn); });
         li.appendChild(btn);
