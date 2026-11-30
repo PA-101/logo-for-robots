@@ -113,6 +113,21 @@ test('open-circuit voltage falls as charge falls', () => {
   near(half.state.Voc, 6.7, 1e-12);
 });
 
+// Found by spec audit (A2): R2.7 says no-load speed falls with the charge; only the voltage was tested.
+test('steady speed falls as the battery drains, in proportion to the open-circuit voltage (R2.7)', () => {
+  const speedAt = (charge) => {
+    const sim = driven(openLevel(), 0.8);
+    sim.state.charge = charge;
+    steps(sim, 400);
+    return { v: sim.state.v, Voc: sim.state.Voc };
+  };
+  const full = speedAt(10), half = speedAt(5), low = speedAt(1);
+  assert.ok(full.v > half.v && half.v > low.v, [full.v, half.v, low.v].join(' > '));
+  assert.ok(low.v < 0.85 * full.v, 'a nearly flat battery is clearly slower: ' + low.v + ' vs ' + full.v);
+  // At steady speed the motor current is small, so speed tracks Voc: v / Voc is the same at every charge.
+  for (const r of [half, low]) near(r.v / r.Voc, full.v / full.Voc, 0.01 * full.v / full.Voc, 'v/Voc');
+});
+
 test('the battery drains by the current drawn: charge used = integral of draw', () => {
   const sim = driven(openLevel(), 0.8);
   let used = 0;

@@ -309,3 +309,13 @@ All 13 findings were fixed in one commit, in severity order. Each is checked by 
 7. Slip force numbers shown once.
 8. A 3 s save hook; the full suite runs for commits and e2e.
 9. A clean audit and refreshed screenshots.
+# Final run (branch overnight)
+
+## Item 3: spec audit fixes
+
+- Added tests for two gaps the audit found: R2.7 (steady speed falls with the charge) and R9.8 (power in the TELEMETRY detail line).
+- Moved two pieces of inline logic into pure helpers so they can be tested for behavior: `exportState` (task 42) and `telemetryDetail` (R9.8).
+
+| File | Old assertion | New assertion | Reason |
+|---|---|---|---|
+| tests/ux2.test.js | `updateExportButton` contains `el.exportBtn.disabled = !ok` and `L.lang.parse(el.code.value).ok` | `updateExportButton` contains `var s = exportState(el.code.value, L.lang);` and `el.exportBtn.disabled = !s.enabled;`, and `exportState` itself is tested against the parser on 13 inputs in tests/spec-audit.test.js | spec audit D3: the helper the task asked for |

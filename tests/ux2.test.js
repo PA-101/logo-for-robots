@@ -273,7 +273,9 @@ test('ui.js keeps Export enabled while running and re-checks it on every edit', 
   const lock = src.slice(src.indexOf('function lockEditor'), src.indexOf('}', src.indexOf('function lockEditor')));
   assert.ok(!/export/i.test(lock), 'running does not lock Export');
   const upd = src.slice(src.indexOf('function updateExportButton'), src.indexOf('function setStatus'));
-  assert.ok(/el\.exportBtn\.disabled = !ok/.test(upd) && /L\.lang\.parse\(el\.code\.value\)\.ok/.test(upd));
+  // Final run item 3 (spec audit D3): the parse check moved into the pure helper exportState, which
+  // tests/spec-audit.test.js checks against the parser (was: the inline `L.lang.parse(...).ok` here).
+  assert.ok(/var s = exportState\(el\.code\.value, L\.lang\);/.test(upd) && /el\.exportBtn\.disabled = !s\.enabled;/.test(upd), upd);
   const input = src.slice(src.indexOf("el.code.addEventListener('input'"), src.indexOf("el.code.addEventListener('scroll'"));
   assert.ok(input.includes('updateExportButton()'), 're-checked on input');
 });

@@ -376,6 +376,23 @@
       'They asked the floor for more force than its grip allows (friction $1).');
   }
 
+  // Export code is enabled exactly when the editor program parses (R15.6), also while running.
+  function exportState(text, langApi) {
+    var lg = langApi || (typeof module !== 'undefined' ? require('./lang.js') : root.LFR.lang);
+    var ok = false;
+    try { ok = lg.parse(String(text === undefined || text === null ? '' : text)).ok === true; } catch (e) { ok = false; }
+    return { enabled: ok, title: ok ? 'Turn this program into microcontroller code' : 'Fix the program first: it must run before it can be exported' };
+  }
+
+  // The detail line in the TELEMETRY tab: speed, current, sensor distance, power and the bumper (R9.8).
+  function telemetryDetail(state, fmt) {
+    var st = state || {}, f = typeof fmt === 'function' ? fmt : function (x, d) { return Number(x || 0).toFixed(d); };
+    var num = function (x) { return typeof x === 'number' && isFinite(x) ? x : 0; };
+    var power = typeof st.power === 'number' && isFinite(st.power) ? st.power : 1;
+    return 'speed ' + f(Math.abs(num(st.v)), 2) + ' m/s   current ' + f(num(st.current), 2) + ' A\n' +
+      'sensor ' + f(num(st.sensor) * 100, 0) + ' cm   power ' + f(power * 100, 0) + '%' + (st.bumper ? '   BUMPER PRESSED' : '');
+  }
+
   // Legend word for the level's slippery floor: 'ice' (grip below 0.2), 'slick floor', or null
   // when the level has none, so the legend never names a floor the arena does not draw.
   function floorLegend(level) {
@@ -555,6 +572,8 @@
     levelKeyString: levelKeyString,
     statusStrip: statusStrip,
     floorLegend: floorLegend,
+    exportState: exportState,
+    telemetryDetail: telemetryDetail,
     TOUR_STEPS: TOUR_STEPS,
     TOUR_ACTIONS: TOUR_ACTIONS,
     TOUR_SPEED: TOUR_SPEED,
@@ -970,9 +989,9 @@
 
   // Export is enabled whenever the editor program parses (R15.6), also while a run is going.
   function updateExportButton() {
-    var ok = L.lang.parse(el.code.value).ok;
-    el.exportBtn.disabled = !ok;
-    el.exportBtn.title = ok ? 'Turn this program into microcontroller code' : 'Fix the program first: it must run before it can be exported';
+    var s = exportState(el.code.value, L.lang);
+    el.exportBtn.disabled = !s.enabled;
+    el.exportBtn.title = s.title;
   }
 
   function setStatus(kind, text) {
@@ -991,9 +1010,7 @@
     if (el.status.textContent !== s.text) setStatus(STATUS_KIND[s.word] || '', s.text);
     // The detailed numbers live in the TELEMETRY tab, not under the arena.
     if (!el.panelTelemetry.hidden) {
-      var st = app.sim.state, f = L.explain.fmt;
-      var detail = 'speed ' + f(Math.abs(st.v), 2) + ' m/s   current ' + f(st.current, 2) + ' A\n' +
-        'sensor ' + f(st.sensor * 100, 0) + ' cm   power ' + f((st.power || 1) * 100, 0) + '%' + (st.bumper ? '   BUMPER PRESSED' : '');
+      var detail = telemetryDetail(app.sim.state, L.explain.fmt);
       if (el.teleDetail.textContent !== detail) el.teleDetail.textContent = detail;
     }
   }
