@@ -1,5 +1,24 @@
 # Logo for Robots
 
+## For judges (60 seconds)
+
+- **Open it:** https://pa-101.github.io/logo-for-robots/ (or double-click `index.html`; there is nothing to install).
+- **Press "Watch demo"** under the editor. A 25-second tour runs the level 1 starter, which has a small bug. It shows why the run failed, marks where on the map, lets the Auto-Fix Coach suggest a fix with a dashed path, applies it and runs again. Esc or "Stop demo" ends it, and your own program comes back.
+- **Three things to try:**
+  1. **Grip and Power 4-6** (JUMP TO): RUN. At full power the wheels slip on the ice and the battery runs flat. DIAGNOSIS shows the force the wheels asked for against the grip limit. Press SUGGEST A FIX: the coach adds a lower `power` and the run passes.
+  2. **Bumpers 7-9**: RUN. The chips show `A PASS  B FAIL  C FAIL`, because a measured distance only fits one corridor length. Replace the first line with `until-bump` and `back 15`, and all three pass.
+  3. **Challenge 150**: a generated level with 10 turns and ice. Its title and objective are counted from the map. Fix the starter by hand or with the coach.
+- **How Kiro was used** (details in `docs/kiro-writeup-draft.md`):
+  - [`.kiro/specs/logo-robots/`](.kiro/specs/logo-robots/): requirements, design and tasks;
+  - [`.kiro/steering/`](.kiro/steering/): product, tech and design rules;
+  - [`.kiro/hooks/`](.kiro/hooks/): two test hooks;
+  - [`.kiro/agents/`](.kiro/agents/): two read-only custom agents, a UX reviewer and a spec auditor;
+  - [`docs/mcp-proof.md`](docs/mcp-proof.md): the simulator as an MCP server, called through Kiro;
+  - [`tests/`](tests/): unit and property-based tests.
+- **Run the tests:** `node --test tests/` or `npm test` (Node 18 or newer, no dependencies).
+
+---
+
 Write a few lines of Logo, watch a simulated robot run them, and find out why real robots do not behave like a perfect turtle.
 
 This project revives Logo, the 1960s turtle-programming language, to teach how real robots behave: motors lose torque as they speed up, stalled motors draw maximum current, batteries sag and run flat, wheels slip on ice, and a robot that cannot see a wall has to feel for it. It is an entry in the Kiroween 2026 hackathon, Resurrection category.

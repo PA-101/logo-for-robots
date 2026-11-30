@@ -1,0 +1,10 @@
+{
+  "name": "logo-for-robots",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Logo for robots: a browser app where a simulated robot runs your Logo program under real physics.",
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test tests/"
+  }
+}
