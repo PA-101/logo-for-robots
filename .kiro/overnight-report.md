@@ -143,3 +143,24 @@ Start: `c37c4f7` on `overnight`, 363 tests. `origin/overnight` and `origin/main`
   3. Long commands in this agent's shell get interrupted with Ctrl+C after about a minute, and that killed a browser started from the same console. The soak and the test suite were then run in a separate hidden window and polled.
 - **Looks wrong:** some ice seeds are very slow to watch. The slowest references take 682 simulated seconds (seed 144), 607 (123), 579 (142) and 513 (135), which is over 2 minutes even at 4x. This is not a bug: the time limits come from the budget rule. Shorter routes or a faster speed for long levels would be a new feature, so I did not change it.
 - Test count: 372.
+- Item 4 commit: `d59d2db` (372 tests). The push worked.
+
+## Item 5: submission docs
+
+- `README.md`: a "For judges (60 seconds)" section at the top with:
+  - the live link and Watch demo;
+  - three things to try, each checked in Node before writing it: the Grip and Power starter fails with 10 slips and the coach fixes it by adding `power 80`; Bumpers gives A PASS, B FAIL, C FAIL, and `until-bump` plus `back 15` passes all three; Challenge 150;
+  - links to specs, steering, hooks, agents, `docs/mcp-proof.md` and the tests;
+  - how to run the tests.
+- `package.json`: only a `test` script (`node --test tests/`) and no dependencies. `npm test` passes: 372.
+- New drafts:
+  - `docs/kiro-writeup-draft.md`, with the eight requested headings. Powers are stated as not used, and Kiro Crew is a `[YOU:]` placeholder.
+  - `docs/devpost-description-draft.md`;
+  - `docs/devpost-checklist.md`, every field with a value or a `[YOU:]` placeholder;
+  - `docs/video-script.md`, timed to 2:50, using run times measured from the simulator;
+  - `docs/blog-notes.md`, bullets only, not a post.
+- **Facts I corrected while writing:**
+  1. I counted the tests at five old commits in temporary worktrees: `47637fa` 312, `ab51f10` 321, `c18c101` 339, `c53d678` 358, `c37c4f7` 363. `docs/kiro-writeup-notes.md` said 308 for the main build (308 was the count before the last task) and 357 after run 3. Both are corrected there.
+  2. Seed 97 has 1 icy patch. A design example I wrote in item 3 said 2, and it was fixed before that commit.
+  3. The visual audit has 16 states, not the 15 that `.kiro/ux-report.md` said (112 checked states divided by 7 configurations). Corrected.
+- **Looks wrong:** at `ab51f10`, with three old suites running at once, "all 150 seeds generate in under 10 s" failed at 10,084 ms. The same wall-clock test is in today's suite. Generation alone takes about 4.2 s, and it has passed in every normal run, but it can fail on a heavily loaded machine. I did not change it, because raising the limit would weaken the test.

@@ -103,7 +103,7 @@ Both runs worked unattended from a written list, committed after each item only 
   - clickable causes that ring the robot's position;
   - a slip force bar;
   - the coach's dashed suggested path.
-- 357 tests at the end. The suite now takes about 45 s, mostly the coach fixing starters on long ice seeds; that check samples 14 seeds instead of all 150.
+- 358 tests at the end (`c53d678`; recounted in the final run). The suite now takes about 45 s, mostly the coach fixing starters on long ice seeds; that check samples 14 seeds instead of all 150.
 
 ### What tests found versus what scripts and screenshots found (run 3)
 
@@ -130,6 +130,6 @@ Both runs worked unattended from a written list, committed after each item only 
 ## The IDE
 
 - The whole build ran in Kiro IDE agent sessions: plans, code, tests, git commits and pushes, headless-Chrome checks (`scripts/cdp.js`, `e2e-levels.js`, `audit.js`), and a g++ compile check of the exported C++.
-- The suite was 308 tests at the end of the main build, 321 after overnight run 1, 339 after run 2 and 357 after run 3. It took about 15 to 20 s before run 3 and about 45 s after.
+- The suite was 312 tests at the end of the main build (`47637fa`; an earlier version of these notes said 308, the count before the last task), 321 after overnight run 1 (`ab51f10`), 339 after run 2 (`c18c101`), 358 after run 3 (`c53d678`), 363 after the final polish (`c37c4f7`) and 372 after the spec-audit tests (`ada0b21`). These counts were rechecked by running each commit's suite in the final run. It took about 15 to 20 s before run 3 and about 45 s after.
 - MCP registration: the user said they would register the server themselves. A `.kiro/settings/` folder appeared during run 2. The agent never read or changed it. The MCP calls in run 3 went through the tools Kiro offered to the agent.
 - In run 3 a Kiro permission rule blocked `git push`, so the run-3 commits stayed local.

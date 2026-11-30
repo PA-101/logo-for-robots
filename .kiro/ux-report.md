@@ -125,7 +125,7 @@ All 13 findings were fixed in one commit, in severity order. Each is checked by 
 
 ## Step 4: visual audit
 
-- `scripts/audit.js` now covers the commands popover, a clicked cause marker and level 8 (bumper). It also flags vertical page scroll at windows 1300 px and wider, and skips canvases inside a hidden tab. That last one is a false alarm I removed from the audit: the graph is 0x0 only while TELEMETRY is not the selected tab. 15 states x 7 window configurations; contrast is checked at 7:1, stricter than the 4.5:1 asked for.
+- `scripts/audit.js` now covers the commands popover, a clicked cause marker and level 8 (bumper). It also flags vertical page scroll at windows 1300 px and wider, and skips canvases inside a hidden tab. That last one is a false alarm I removed from the audit: the graph is 0x0 only while TELEMETRY is not the selected tab. 16 states x 7 window configurations; contrast is checked at 7:1, stricter than the 4.5:1 asked for.
 - Before (commit 09da587, with that commit's own audit): 0 issues in 98 states. First after-run: 99 of 112 states had issues. Fixed:
   1. False alarm on the hidden graph canvas (audit fix above).
   2. The commands popover was wider than the left column: it is now as wide as the column.
@@ -292,7 +292,7 @@ All 13 findings were fixed in one commit, in severity order. Each is checked by 
 | tests/hooks.test.js | the save hook equals exactly `node --test tests/` ("the first hook is unchanged") | the save hook equals exactly `node --test` plus the pinned 19-file list. A new test checks that every file exists, the physics, parser and UI helper tests are included, the four slowest files are left out, it is a real subset, and the README names every file. | item 8 |
 ## Item 9: final audit
 
-- `scripts/audit.js` ran 15 states in 7 configurations, including 1366x768, 1920x1080, and 125% and 150% zoom.
+- `scripts/audit.js` ran 16 states in 7 configurations, including 1366x768, 1920x1080, and 125% and 150% zoom.
   - The first pass flagged 105 states. Every flag came from the visually hidden LEVEL label: 1 px wide on purpose, so it always "overflows".
   - The audit now skips `.sr-only` elements in that one check. After that: 0 issues in 112 states, and no console errors.
 - The after screenshots in `docs/screenshots/ux2/after/` were refreshed (4 configurations, 256 colours, 7.2 MB for both folders).
