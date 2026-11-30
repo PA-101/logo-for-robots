@@ -1,6 +1,6 @@
 # Spec audit
 
-Date: 2026-11-25. Agent: `.kiro/agents/spec-auditor.md`, read-only (it can read files only; writing files and shell are denied). It was invoked once as a Kiro sub-agent from the IDE session and did not run any tests or scripts.
+Date: 2026-11-29. Agent: `.kiro/agents/spec-auditor.md`, read-only (it can read files only; writing files and shell are denied). It was invoked once as a Kiro sub-agent from the IDE session and did not run any tests or scripts.
 
 The findings below are the agent's report in substance, shortened but not changed in meaning. The last column is my check of each finding against the files, and what was done.
 
