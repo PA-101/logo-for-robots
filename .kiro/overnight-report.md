@@ -117,3 +117,29 @@ Start: `c37c4f7` on `overnight`, 363 tests. `origin/overnight` and `origin/main`
   - `docs/mcp-proof.md`: a one-line note at the top points to "Through Kiro".
 - **Bigger than a doc fix, needs your decision:** `.kiro/steering/product.md` lists "saving" as out of scope, but the editor has remembered each level's program in localStorage since the UX run (a fix you asked for). I did not edit your steering file. Either keep the feature and reword the steering line, or remove the feature.
 - D2 (the 1920x1080 zoom screenshots were not saved) is handled in item 7.
+- Item 3 commits: `ff2ed26` (agent and report), `ada0b21` (tests, 372), `7ca3034` (docs) and `2fe841f` (corrects the audit date, which I had first written as 2026-11-25; the audit ran on 2026-11-29). All pushed.
+
+## Item 4: soak test
+
+- New script `scripts/e2e-soak.js`. It drives the real UI in headless Chrome at 1366x768, loading `index.html` from a file path. How to run it is in its header comment and in the README.
+- Result: **55 of 55 checks passed**, about 11 minutes, no console errors. It checked:
+  - loading from a file path;
+  - all 9 reference programs pass (every layout on chapter 3);
+  - all 9 starters fail, SUGGEST A FIX finds a fix, APPLY FIX, RUN, and it passes;
+  - the reference programs of 25 random challenge seeds pass through the UI (rng 20261125: 42 52 107 34 11 66 148 73 137 48 143 67 46 126 116 93 142 150 83 76 18 127 125 132 141);
+  - a rapid double-click on RUN gives one run;
+  - Ctrl+Enter twice gives one run;
+  - RESET mid-run;
+  - a level change mid-run: the picker is disabled and JUMP TO is ignored, and a forced change event loads the new level cleanly;
+  - a resize mid-run;
+  - an empty program;
+  - the 2000-command limit message;
+  - localStorage that throws from the first script on a fresh load (the page loads, switches level, shows the starter and runs);
+  - a hidden tab mid-run (the run pauses without errors).
+- **Bugs found in the app: none**, so no regression test was needed.
+- **Problems found in the script and environment, not in the app:**
+  1. Seed 142's reference takes 579 simulated seconds (about 145 s of wall time at 4x), so a fixed 90 s wait timed out. The wait now follows each seed's own time limit.
+  2. After the hidden-tab check, headless Chrome keeps the page hidden, so later runs never progress (the same limit as in the UX run). That check now runs last.
+  3. Long commands in this agent's shell get interrupted with Ctrl+C after about a minute, and that killed a browser started from the same console. The soak and the test suite were then run in a separate hidden window and polled.
+- **Looks wrong:** some ice seeds are very slow to watch. The slowest references take 682 simulated seconds (seed 144), 607 (123), 579 (142) and 513 (135), which is over 2 minutes even at 4x. This is not a bug: the time limits come from the budget rule. Shorter routes or a faster speed for long levels would be a new feature, so I did not change it.
+- Test count: 372.

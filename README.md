@@ -105,7 +105,14 @@ The editor remembers your program for each level, and the page reopens on the la
 ## Developer tools (not part of the app)
 
 - `tools/sim-mcp/`: the simulator as an MCP server with `list_levels`, `run_program` and `suggest_fix`. See its README for how to register it in Kiro. `docs/mcp-proof.md` has the raw outputs of all three tools called through Kiro, and the earlier direct stdio run.
-- `scripts/`: headless-browser checks (`e2e-levels.js`, `e2e-coach.js`, `e2e-ux.js`, `e2e-markers.js`, `audit.js`; before and after screenshots of the redesign are in `docs/screenshots/ux2/`), a compile check for exported code (`check-export-compiles.js`, needs g++), and `record-golden.js`. That last one recorded the compatibility fixture once, before the power and bumper change.
+- `scripts/`: headless-browser checks (`e2e-levels.js`, `e2e-coach.js`, `e2e-ux.js`, `e2e-markers.js`, `e2e-demo.js`, `e2e-soak.js`, `audit.js`; before and after screenshots of the redesign are in `docs/screenshots/ux2/`), a compile check for exported code (`check-export-compiles.js`, needs g++), and `record-golden.js`. That last one recorded the compatibility fixture once, before the power and bumper change.
+- **Soak test:** `node scripts/e2e-soak.js [screenshot-folder] [rng-seed]` needs Chrome or Edge installed, and takes about 11 minutes. It drives the real UI from a file path at 1366x768. It checks:
+  - all 9 reference programs pass;
+  - all 9 starters fail, then the coach fixes them;
+  - 25 random challenge seeds pass (the seed list is printed and fixed by the rng seed);
+  - edge cases: blocked storage, double-click on RUN, RESET, level change, resize and hidden tab mid-run, an empty program, the 2000-command limit;
+  - no console errors.
+  Set `LFR_TMP` to keep the browser profile inside the repo.
 - `.kiro/`: steering, specs (requirements, design, tasks), two hooks that run tests on save, and `build-report.md`.
 
 ## Known limitations
