@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "sim-mcp": {
+      "command": "node",
+      "args": ["tools/sim-mcp/server.js"]
+    }
+  }
+}

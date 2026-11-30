@@ -1,4 +1,4 @@
-﻿# Overnight report
+# Overnight report
 
 Polish run on branch `overnight`, created from `main` at `47637fa` because the branch did not exist yet. Nothing was committed to or pushed to `main`.
 
@@ -51,3 +51,19 @@ Polish run on branch `overnight`, created from `main` at `47637fa` because the b
 
 - Commits on `overnight`, oldest first: `ed9ca9a` (item 1), `b2879a2` (item 2), `0f22173` (item 3), `6e6392b` (item 4), `93c3730` (item 5), plus this report. `main` is unchanged at `47637fa`.
 - Final test count: 321, all passing.
+
+# Final run (branch overnight)
+
+Start: `c37c4f7` on `overnight`, 363 tests. `origin/overnight` and `origin/main` are at `c53d678`, so the final polish commits are not pushed yet.
+
+## Item 1: repo hygiene
+
+- Untracked at the start: `.kiro/settings/mcp.json` and `.kiro/settings/permissions.yaml`. Nothing was modified.
+- `.kiro/settings/mcp.json`:
+  - It is valid JSON with the relative command `node tools/sim-mcp/server.js`, so it has no machine-specific path and needed no change.
+  - Checked by starting the server exactly as the file says, from the repo root (`.scratch/mcpstart.js`). It answered `initialize` as `logo-for-robots-sim 1.0.0` and listed `list_levels, run_program, suggest_fix`.
+  - Committed.
+- `.kiro/settings/permissions.yaml`: not committed and not read. I added it to `.git/info/exclude`, which is local only, so it cannot be committed by accident.
+- There is no `.gitignore` in the repo, so nothing ignores `.kiro`, `docs` or `tests`. `.scratch/` is excluded through `.git/info/exclude`.
+- A search of tracked files for absolute paths (`C:\Users`, `/Users/`, `/home/`) found only a test fixture string in `tests/hooks.test.js` (`C:\proj\levels.js`). A search for tokens or keys found nothing.
+- Added `docs/screenshots/hooks/README.md`. The screenshots themselves are added by hand.
