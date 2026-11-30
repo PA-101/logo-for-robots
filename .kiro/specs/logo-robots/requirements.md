@@ -1,6 +1,6 @@
-﻿# Requirements: Logo for Robots
+# Requirements: Logo for Robots
 
-Scope is exactly the list below. Sound, 3D graphics, accounts, saving, mobile layout, AI models and multiplayer are out of scope.
+Scope is exactly the list below. Sound, 3D graphics, accounts, saving to files or a server, mobile layout, AI models and multiplayer are out of scope. (The editor's per-level memory in browser storage is R15.15.)
 
 Compatibility rule for R9 to R13: every program that parses today shall behave exactly as before (identical state and event logs on the same level), and every existing test shall stay green.
 
@@ -59,7 +59,7 @@ Glossary: "program" is the text in the editor. "Step" is one 1/60 s simulation t
 
 5.1 When a run ends in FAIL, the system shall show a panel explaining the cause, built only from the event log and final state.
 5.2 If the log has a `stall` event, the panel shall state that the robot stalled against a wall, with the stall duration in seconds and the current in amperes.
-5.3 If the log has a `battery_flat` event, the panel shall state that the battery ran flat, with the time and the total charge used.
+5.3 If the log has a `battery_flat` event, the panel shall state that the battery ran flat, with the time, and that all of its charge was used, given as a percentage (user-facing battery figures are percentages).
 5.4 If the log has `slip` events, the panel shall state that the wheels slipped, with the count, the peak required force and the friction limit in newtons.
 5.5 If the log has a `timeout` event, the panel shall state that time ran out, with the time limit and the distance to the goal.
 5.6 If several causes exist, the panel shall list the earliest first and mark it as the likely root cause.
@@ -90,7 +90,7 @@ The coach is a search: it tries small changes to the numbers in the student's pr
 8.5 When more than one candidate passes, the system shall choose the one with the fewest edits, then the smallest change, then the shortest finish time, then the least charge used (subject to the power-first rule in R8.18).
 8.6 When the same level and program are given, the system shall return an identical result, whether the search runs in one call or is spread over many frames.
 8.7 When a passing candidate is found, the system shall return `found: true`, the edited program text, the list of edits with line numbers, and an explanation that compares the original and the edited run using real numbers from their events (for example the stall duration and current before, the finish time and charge used after).
-8.8 If no candidate passes, then the system shall return `found: false`, the number of candidates tried, the closest attempt's distance to the goal, and a plain message saying the program probably needs a different command rather than a different number.
+8.8 If no candidate passes, then the system shall return `found: false`, the number of candidates tried, the closest attempt's distance to the goal, and a plain message saying the program probably needs a different command rather than a different number. If the program has no distance, turn angle or wait to change, no candidate is tried: the system shall return `found: false`, `tried: 0` and a message saying there is nothing to change (there is no closest attempt to report).
 8.9 If the program has a parse error, then the system shall return `found: false` and point to the error line instead of searching.
 8.10 If the program already passes, then the system shall return `found: false` with a message saying there is nothing to fix.
 8.11 An edit shall change only the number it targets (or insert one `wait`), keep every comment, line break and other character of the program, and keep every value within the language limits of R1.10.
@@ -111,7 +111,7 @@ The coach is a search: it tries small changes to the numbers in the student's pr
 9.5 If N is below 10 or above 100, or missing, then the system shall report a parse error with the line number (R1.10).
 9.6 On a floor with friction 0.25, `forward 100` at power 100 shall record slip events, and the same command at power 50 shall record none. (Measured with emulated duties at spec time: 4 slip events with a 4.56 N peak against a 2.45 N limit at power 100; 0 at power 50.)
 9.7 The coach (R8) shall be able to change the value of an existing `power` command and, on levels marked "power matters", insert a `power` command before a move or turn. On all other levels the coach's candidates shall be exactly as today.
-9.8 The readout under the arena shall show the current power.
+9.8 The TELEMETRY tab shall show the current power. (Since R15.2 the line under the arena holds only the time, one state word and the slips so far.)
 
 ## R10. Bumper
 
@@ -143,7 +143,7 @@ The coach is a search: it tries small changes to the numbers in the student's pr
 12.5 The battery capacity and time limit shall come from simulating the reference program, with a safety margin so it uses at most 75 percent of each.
 12.6 An automated test shall show that the reference program passes on all 150 seeds.
 12.7 An automated test shall run the coach on a sample of generated levels with a broken reference program, and every fix it returns shall pass.
-12.8 When the seed is not a whole number from 1 to 150, the generator shall round and clamp it and shall not throw.
+12.8 When the seed is not a whole number from 1 to 150, the generator shall round and clamp it and shall not throw. A seed that is not a finite number (for example NaN or Infinity) becomes 1.
 
 ## R13. Level selection UI
 
@@ -160,10 +160,10 @@ The coach is a search: it tries small changes to the numbers in the student's pr
 14.3 When the user exports a program, the system shall translate the parsed program into C++ for a microcontroller with two PWM motor outputs and delay-based timing, covering every command (including `repeat`, `if wall-ahead`, `power`, `until-bump` and `if bumped`).
 14.4 The exported timing constants shall be derived from the simulator, and comments in the output shall say they are uncalibrated and must be tuned on a real robot.
 14.5 The export shall never throw on any valid program, and shall report the parse error instead of code for an invalid one.
-14.6 When the user presses "EXPORT TO MICROCONTROLLER CODE", the system shall show the code with a COPY button. The UI and the exported code shall contain no third-party brand names.
+14.6 When the user presses "Export code", the system shall show the code in a dialog titled "MICROCONTROLLER CODE" with a COPY button. The UI and the exported code shall contain no third-party brand names.
 14.7 The system shall show quick-jump buttons for Basics, Grip and Power, Bumpers, Challenge 75 and Challenge 150.
 14.8 A developer tool `tools/sim-mcp/` (not part of the shipped app) shall provide an MCP server with the tools `list_levels`, `run_program(level_id, program)` and `suggest_fix(level_id, program)`, and a README explaining how to register it in Kiro.
-14.9 A second Kiro hook shall run the level and generator tests when `levels.js` or `gen.js` is saved.
+14.9 A second Kiro hook shall run the level and generator tests when `levels.js` or `gen.js` is saved..10 The export dialog shall also offer MicroPython (standard `machine` and `time` modules), with the same timing constants and the same rules as R14.3 to R14.5, and collapsible hardware notes on what to calibrate.
 
 ## R15. UX redesign: three zones, one status line, tabs
 
@@ -173,13 +173,15 @@ Flow on screen: Write, Run, Diagnose, Fix.
 15.2 While a run is going, the line under the arena shall be one line with the simulated time, one state word (RUNNING, SLIPPING, STALLED, GOAL, OUT OF BATTERY, TIMEOUT) and "slips so far: N", where N counts slip events recorded so far in this run.
 15.3 Level text shall match the level's own data. For generated levels the title, objective and hint shall state the number of turns, the number of icy (or slick) patches and the total path length, all computed from the map and the reference program. A path with turns is called a "winding path", not a corridor. An "icy patch" (or "slick patch") is one contiguous stretch of icy (slick) floor cells along the path.
 15.4 The arena legend shall name the floor that the current level actually has: "ice" for ice friction, "slick floor" for slick friction, and neither when the level has none.
-15.5 Every level shall load with a runnable starter program: the objective as comments, a first comment line "starter: has a small bug", and the reference program with the number of its last command reduced. The starter shall parse, run, fail, and be fixable by the coach.
+15.5 Every level shall load with a runnable starter program: the objective as comments, a first comment line "starter: has a small bug", and the reference program with the number of its last numeric command reduced (if the robot reaches the goal before that command runs, the command before it is reduced instead). The starter shall parse, run, fail, and be fixable by the coach. Comment lines are at most 36 characters. A program the user already edited for that level is shown instead of the starter (R15.15), and the jump-to buttons load their own lesson starters (R14.7).
 15.6 Left zone: editor, RUN, RESET, speed buttons, a COMMANDS button that opens a small popover with every command and a one-line example, and an "Export code" secondary button under the editor that is enabled whenever the program parses, also during a run.
 15.7 Center zone: one header bar with the level selector and, in Challenge mode, the seed field with PREV and NEXT; below it the title, objective and a collapsible hint; then the arena; then the single status line.
-15.8 Right zone: two tabs, DIAGNOSIS and TELEMETRY. TELEMETRY is shown while running and after a pass; DIAGNOSIS is selected automatically when a run fails. Before the first run DIAGNOSIS shows "1 Write a program. 2 Press RUN. 3 If it fails, read the diagnosis."
-15.9 One guide line above the editor shall follow the state: before a run "Write a program, then press RUN"; while running "Running..."; after a failure "It failed. See DIAGNOSIS, or try SUGGEST A FIX"; after a pass "Passed. Try the next level or export the code".
+15.8 Right zone: two tabs, DIAGNOSIS and TELEMETRY. TELEMETRY is shown while running and after a pass; DIAGNOSIS is selected automatically when a run fails. Before the first run DIAGNOSIS shows only "No run yet.", so the guide line is the only instruction.
+15.9 One guide line above the editor shall follow the state: before a run "Write a program, then press RUN"; while running "Running..."; after a failure "It failed. See DIAGNOSIS, or try SUGGEST A FIX"; after a pass "Passed. Try the next level or export the code"; while a suggested fix is shown "Check the dashed path, then press APPLY FIX."; after APPLY FIX "Fix applied. Press RUN.".
 15.10 The jump-to buttons shall read "Basics 1-3", "Grip and Power 4-6", "Bumpers 7-9", "Challenge 75" and "Challenge 150", each with a tooltip saying what it loads.
 15.11 At 1366x768 the editor, RUN, the arena, the status line and the current tab shall be usable without scrolling the page; the right panel may scroll inside itself.
-15.12 Each cause in DIAGNOSIS shall be clickable. Clicking marks the robot's recorded position at that cause's time on the arena with a ring and a time label. A slip cause also shows an inline bar "asked for X N, grip limit Y N" with the real event numbers.
+15.12 Each cause in DIAGNOSIS shall be clickable. Clicking marks the robot's recorded position at that cause's time on the arena with a ring; the cause and time are named in the arena legend, so no text is drawn on the maze. A slip cause also shows an inline bar "asked for X N, grip limit Y N" with the real event numbers, and those numbers appear only there.
 15.13 Before APPLY FIX, a suggested fix shall be drawn on the arena as a dashed "suggested path" (the suggested program re-simulated with trail recording), with a legend entry. APPLY FIX and UNDO behave as before.
-15.14 No two pieces of on-screen text shall contradict each other (for example "slip no" next to a slip cause).
+15.14 No two pieces of on-screen text shall contradict each other (for example "slip no" next to a slip cause)..15 The editor shall remember the last program for each level, and the page shall reopen on the last level used, in the browser's local storage. If storage is missing or blocked the page shall still work. This is not saving progress: there are no accounts and no files.
+
+## R16. Watch demo.1 A "Watch demo" button next to the editor buttons shall play a scripted tour using only existing UI actions: load the level 1 starter, RUN, show the failure on DIAGNOSIS, click the first cause, SUGGEST A FIX with the dashed path, APPLY FIX, RUN, and the pass. The first caption is "A program with a small bug" and the last is "Fixed. Now try the ice levels.".2 The tour shall play at 4x and finish in under 35 s. Captions shall appear in the guide line (an aria-live region), never over the arena..3 While the tour plays, the editor and the other controls shall not respond. Esc or the Stop button shall cancel it at any time..4 When the tour ends or is cancelled, the user's program, level, tab and speed shall be restored exactly, and the tour shall never write to browser storage.

@@ -1,5 +1,7 @@
 # MCP proof: tools/sim-mcp
 
+> Update, 2026-11-25: the three tools were later called through Kiro. Those calls and their raw outputs are in the section "Through Kiro" at the end of this file. Sections 1 to 3 below are the earlier record and are left unchanged, so their "not called through Kiro" status describes that earlier session.
+
 This file records what actually happened when the sim-mcp server was registered and called during the autonomous build. Nothing here is invented.
 
 ## 1. Registering the server in Kiro: blocked

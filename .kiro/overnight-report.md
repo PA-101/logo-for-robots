@@ -95,3 +95,25 @@ Start: `c37c4f7` on `overnight`, 363 tests. `origin/overnight` and `origin/main`
   - `scripts/e2e-demo.js`, 12 of 12: (a) it finishes in under 35 s, the captions come in order, the page is inert while it plays, state is restored and storage is unchanged; (b) cancelling right away, with Esc mid-run, and during the coach step all restore state; (c) RUN, a level change, typing, RESET, speed, tabs and Ctrl+Enter during the tour change nothing, and the tour still finishes and restores.
   - `e2e-ux.js` 36 of 36 and `e2e-markers.js` 9 of 9 still pass.
 - Looks wrong or limited: none found in testing. One limit: if the browser tab is hidden during the tour, animation frames stop, and a wait longer than 15 s ends the tour and restores the user's state.
+- Item 2 commit: `43d83b1` (369 tests). The push worked.
+
+## Item 3: spec auditor
+
+- Created `.kiro/agents/spec-auditor.md`. It uses the same format as `ux-reviewer.md`: `tools: ["read"]`, `includeMcpJson: false`, `includePowers: false`, and permission rules that deny `fs_write` and `shell`.
+- Invoked once as a Kiro sub-agent from this IDE session, and it worked. Its report, with my check of each finding, is in `.kiro/spec-audit.md`.
+- The agent listed 15 design-drift findings (C1 to C15) and 4 ticked tasks it doubted (D1 to D4). I checked every finding against the files:
+  - Wrong: A3. A test already covers the coach's no-numbers branch.
+  - Partly wrong: D1. Task 49 was done; the old status line in `docs/mcp-proof.md` is earlier transcript that I was told not to change.
+  - True but not bugs: B6 and B7. The behavior is pinned by existing tests on purpose; the specs now describe it.
+- **Bugs found by the spec audit: none.** No finding was a defect in the app's behavior, so no failing-first regression test was needed.
+- **Tests added for audit gaps** (commit `ada0b21`, 372 tests):
+  - A2: R2.7, steady speed falls with the charge, in proportion to the open-circuit voltage. Physics unchanged.
+  - A1: R9.8, power in the TELEMETRY detail line, through a new pure helper `telemetryDetail`.
+  - D3: task 42, Export enabling, through a new pure helper `exportState` tested against the parser. One source-text assertion was replaced by an equally strict one and logged in `.kiro/ux-report.md`.
+- **Documentation drift fixed:**
+  - requirements.md: R5.3, R8.8, R9.8, R12.8, R14.6 and R15.5 to R15.12 were updated, and R14.10, R15.15 and R16 were added. The scope line was clarified.
+  - design.md: sections 6, 8, 11, 13, 14, 15 and 16 were updated, and sections 17 (as-built details) and 18 (Watch demo) were added.
+  - tasks.md: task 38 now lists the five files the hook runs.
+  - `docs/mcp-proof.md`: a one-line note at the top points to "Through Kiro".
+- **Bigger than a doc fix, needs your decision:** `.kiro/steering/product.md` lists "saving" as out of scope, but the editor has remembered each level's program in localStorage since the UX run (a fix you asked for). I did not edit your steering file. Either keep the feature and reword the steering line, or remove the feature.
+- D2 (the 1920x1080 zoom screenshots were not saved) is handled in item 7.

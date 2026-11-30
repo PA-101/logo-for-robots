@@ -1,4 +1,4 @@
-﻿# Design: Logo for Robots
+# Design: Logo for Robots
 
 Constants below are the values after tuning in task 8. See section 10 for every change from the original starting values.
 
@@ -233,7 +233,7 @@ Why a fixed program fails: the layout A program `forward 150` `right 90` `forwar
 ## 8. Module interfaces
 
 ### lang.js
-- `parse(text, options) -> { ok, program, errors }`. With `options.positions === true`, every command node also gets `start` (character offset of its keyword) and, for nodes with a number, `numStart` and `numEnd` (offsets of the number token, end exclusive). Without the option the node shape is unchanged. The coach uses these offsets to edit the source text in place. `program` is an array of nodes: `{type:'forward'|'back'|'left'|'right'|'wait', n, line}`, `{type:'repeat', n, body, line}`, `{type:'if', cond:'wall-ahead'|'bumped', body, line}`, and new `{type:'power', n, line}` and `{type:'until-bump', line}`. `errors` is an array of `{line, message}` (at most 5). Never throws.
+- `parse(text, options) -> { ok, program, errors }`. With `options.positions === true`, every command node also gets `start` (character offset of its keyword) and, for nodes with a number, `numStart` and `numEnd` (offsets of the number token, end exclusive). Without the option the node shape is unchanged. The coach uses these offsets to edit the source text in place. `program` is an array of nodes: `{type:'forward'|'back'|'left'|'right'|'wait', n, line}`, `{type:'repeat', n, body, line}`, `{type:'if', cond:'wall-ahead'|'bumped', body, line}`, and new `{type:'power', n, line}` and `{type:'until-bump', line}`. `errors` is an array of `{line, message}`. Parsing stops at the first error, so today it holds one (R1.10 asks for an error with its line; the property test allows at most 5). Never throws.
 - `LIMITS`, `countCommands(program)`.
 
 ### sim.js
@@ -264,11 +264,11 @@ See section 13. Exports `generate(seed)`, `SEED_MIN` (1), `SEED_MAX` (150), `dif
 - `createTelemetry(max = 1200) -> tel`.
 - `tel.record(state, stepIndex)` appends a sample every `SAMPLE_EVERY` steps (step 0 included): `{t, speed: |v|, current: I_motor, charge: soc}`.
 - `tel.samples` (array, oldest first), `tel.clear()`.
-- `plotBounds(samples) -> {tMax, speedMax, currentMax}` rounds ranges up to a readable step so axes stay stable.
+- `plotBounds(samples) -> {tMin, tMax, speedMax, currentMax}` rounds ranges up to a readable step so axes stay stable. Samples also carry `slip` and `stall` flags for the graph markers.
 
 ### explain.js
 - `explain(snapshot) -> { verdict:'PASS'|'FAIL', title, causes:[{type, t, text, root}], summary }`, where `snapshot = {result, events, state, level}`. Text is built from event fields only. Rule order: earliest event first; the earliest cause is marked `root: true`. Example text: `The robot stalled against a wall for 1.2 s, drawing 0.74 A. A stalled motor draws its maximum current and wastes battery.`
-- If there are no cause events and the result is fail: `The program finished 0.62 m short of the goal.`
+- If there are no cause events and the result is fail: `The program finished 62 cm short of the goal.` User-facing distances are whole centimetres (`cm()`: metres x 100, rounded) and battery figures are percentages; events keep metres and coulombs. Battery flat: `The battery ran flat at 7.1 s after using 100% of its charge. With no power the motors stop.`
 - New cause `bump_timeout` (title "Bumper never touched"): `until-bump on line 3 drove for 15.0 s without touching a wall, so the program went on to the next command.`
 - New: when `snapshot.level.powerMatters` is true, the slip text gets one more sentence: `Lower power asks the floor for less force.` Every other existing text stays byte-identical.
 
@@ -374,13 +374,15 @@ Measured cost: 0.6 to 1.3 ms per candidate in Node (346 to 1320 steps), so a ful
 - `edits`: the chosen edits, each with `text` such as `Line 3: forward 50 -> forward 100`.
 - `tried`: how many candidates were simulated (at most 3000).
 - `explanation`: plain sentences, every number taken from the two runs' events and states and formatted with `explain.fmt`:
-  - Before: the root cause sentence from `explain()` of the original run, plus its end time and charge used.
+  - Before: the root cause sentence from `explain()` of the original run, plus its end time and battery used as a percentage (`after using 15% of the battery`).
   - Change: the edit texts.
-  - After: finish time, charge used and percent of capacity.
+  - After: finish time and battery used as a percentage of capacity (`using 16% of the battery`). On several layouts: the slowest time and the most battery used.
   - Comparison: one line per event type that occurred in either run (stall duration and current, slip count and peak force, collision count), for example `Stall: 3.5 s at 0.72 A before, none after.`
   - Search: how many candidates were tried and how many passed.
 
-When nothing passes: `Tried 3000 small changes to distances, turn angles and waits, and none reached the goal. The closest ended 0.42 m from the goal (Line 5: forward 100 -> forward 150). The program probably needs a different command, not a different number.` When the cap is reached, the message says the search stopped at the limit.
+When nothing passes: `Tried 3000 small changes to distances, turn angles and waits, and none reached the goal. The closest ended 42 cm from the goal (Line 5: forward 100 -> forward 150). The program probably needs a different command, not a different number.` When the cap is reached, the message says the search stopped at the limit.
+
+When the program has no distance, turn or wait to change, nothing is tried: `found: false`, `tried: 0` and `This program has no distances or turn angles to change, so the coach cannot suggest a fix. Add commands that move the robot toward the goal.`
 
 `coach` never throws. Bad input returns `found: false` with an explanation.
 
@@ -417,7 +419,7 @@ For each run it stores the level id, the program text, the result, the event log
 
 ## 13. Challenge Mode generator (`gen.js`)
 
-`generate(seed)` returns a level definition in the same shape as `ALL_LEVELS` entries: `{ id: 1000 + seed, seed, name: 'Challenge ' + seed, chapter: 'challenge', hint, map, capacity, timeLimit, slickMu, powerMatters, reference, attempts, fallback }`. It never throws. A seed that is not a whole number from 1 to 150 is rounded and clamped, and `NaN` becomes 1.
+`generate(seed)` returns a level definition in the same shape as `ALL_LEVELS` entries: `{ id: 1000 + seed, seed, name: 'Challenge ' + seed, chapter: 'challenge', title, objective, hint, facts, map, capacity, timeLimit, slickMu, powerMatters, reference, attempts, fallback }`. It never throws. A seed that is not a whole number from 1 to 150 is rounded and clamped, and a seed that is not a finite number (`NaN`, `Infinity`) becomes 1.
 
 Randomness: `makeRng(seed)` is mulberry32, written inside `gen.js` (the copy in `tests/helpers.js` is for tests only). No `Math.random`, no clock.
 
@@ -434,24 +436,26 @@ Reference program, derived from the same path: for each segment, `forward (lengt
 Budget, by simulation:
 1. Run the reference with capacity 1000 C and time limit 1000 s, which gives time `T` and charge `U`.
 2. `capacity = max(0.5, ceil(U / 0.65 / 0.05) * 0.05)` and `timeLimit = max(10, ceil(T / 0.65))`.
-3. Re-run with those values. Accept if it passes with `t <= 0.75 * timeLimit` and `used <= 0.75 * capacity`. Otherwise multiply both by 1.1 and repeat, at most 8 times. (A smaller battery sags sooner and slows the robot, so step 3 is needed.)
+3. Re-run with those values. Accept if it passes with `t <= 0.75 * timeLimit` and `used <= 0.75 * capacity`. Otherwise grow both by about 10% (capacity: x 1.1 rounded to 0.05 C, plus 0.05 C; time: x 1.1 rounded up) and repeat, at most 8 times. (A smaller battery sags sooner and slows the robot, so step 3 is needed.)
 4. If it still fails, start a new attempt with sub-seed `seed * 100 + attempt`, at most 20 attempts. As a last resort return a fixed 4-cell straight corridor with `fallback: true`. A test requires `fallback === false` for all 150 seeds.
 
-`hint` text, for example `Seed 97: 7 turns, 2 icy patches. Lower power on ice.`
+Title, objective and hint come from `describe(seed, facts)` (section 16), for example seed 97: title `Challenge 97: 7 turns, 1 icy patch`, objective `Follow a winding path of 1150 cm to the goal.`, hint `Lower power before the icy patch and raise it after.`
 
 ## 14. UI additions (R13)
 
-- **Level picker:** one `<select>` with `<optgroup>` labels "Chapter 1: Basics", "Chapter 2: Grip and Power", "Chapter 3: Bumpers" and "Challenge". The "Challenge" group has one entry, "Challenge mode". Choosing it shows a seed row: `SEED [17] PREV NEXT` with a number field limited to 1 to 150. PREV and NEXT are text buttons. Changing the seed builds `gen.generate(seed)` and loads it. The arena header shows `Challenge 17 (seed 17)` and the hint line shows the generator's hint.
-- **Layouts:** on chapter 3 levels the visible run uses layout A. When it ends, layouts B and C run at once with `runToEnd`; today a level run takes 0.6 to 1.3 ms in Node, so this is instant. A row of chips under the status line shows `LAYOUTS  A PASS  B FAIL  C PASS`, using text labels as well as colour. Clicking a chip replays that layout visibly. The run passes only if all chips pass. The status line and the panel name the first failing layout, for example `FAIL: layout B: Stalled against a wall (root cause, at 4.2 s).`
-- **Readout:** add `power 60%` and, while pressed, `BUMPER`.
+- **Level picker:** one `<select>` with `<optgroup>` labels "Chapter 1: Basics", "Chapter 2: Grip and Power", "Chapter 3: Bumpers" and "Challenge". The "Challenge" group has one entry, "Challenge 1-150". Choosing it shows a seed row: `SEED [17] PREV NEXT` with a number field limited to 1 to 150. PREV and NEXT are text buttons. Changing the seed builds `gen.generate(seed)` and loads it. The arena header shows `Challenge 17 (seed 17)` and the hint line shows the generator's hint.
+- **Layouts:** on chapter 3 levels the visible run uses layout A. When it ends, layouts B and C run at once with `runToEnd`; today a level run takes 0.6 to 1.3 ms in Node, so this is instant. A row of chips under the status line shows `LAYOUTS  A PASS  B FAIL  C PASS`, using text labels as well as colour. Clicking a chip replays that layout visibly. The run passes only if all chips pass. The panel explains the first failing layout, and the layouts are named only by the chips plus one label after them, `showing B`. The headline is `FAIL: Stalled against a wall (at 4.2 s)`; a multi-layout pass reads `PASS on all 3 layouts. Slowest: Reached the goal in 8.1 s ...`. The hint ends with `3 layouts (A, B, C): your program must pass all of them.` The coach's explanation still names the layout (`Before (layout B): ...`, R8.16).
+- **Readout:** since R15.2 the detail line is in the TELEMETRY tab (`telemetryDetail`): `speed 0.43 m/s   current 0.30 A` / `sensor 36 cm   power 60%`, plus `BUMPER PRESSED` while pressed.
 - **Robot drawing:** a front bumper arc in front of the shell, drawn amber while pressed.
 - **Help:** add `power 60  ; percent, 10 to 100`, `until-bump`, and `if bumped [ ... ]`.
 - **Arena sizing:** `arenaHeight` and `fitTransform` already handle any map size. Challenge maps are at most 15 by 11 cells.
-- **Out of scope:** 3D, sound, accounts, saving of progress.
+- **Out of scope:** 3D, sound, accounts, saving to files or a server. (The editor remembers each level's program in browser storage, R15.15.)
+- **Canvas colours:** the arena and graph use `#030603` for the plot background (a shade darker than the page `#050805`), `#0d2e3a` with `#1d5f75` hatch for slick floor and `#5fb8d0` hatch for ice. These are canvas fills, not text; text contrast rules apply to page text.
+- **Other UI:** a boot screen types the title (skipped with `#skipboot` or reduced motion). URL hash options for demos and checks: `#level=4`, `#level=c75` or `#level=challenge&seed=75`, `#code=...`, `#speed=2`, `#autorun` with `&t=SECONDS`, `#skipboot`. The jump-to buttons load their own lesson starters (`shortcutList`): Basics shows a passing run, the others fail in the way their chapter teaches.
 
 ## 15. Objectives, export, shortcuts and tooling (tasks 33 to 38)
 
-**Objectives.** Level definitions gain `title`, `objective` and `hint`, shown in one block above the arena (title on its own line, then the objective, then the hint in muted text). Generated levels use templates filled from facts: `turns`, `slickPatches`, `icePatches` and path length in metres. Example: title `Challenge 97: 7 turns, 2 icy patches`; objective `Reach the goal at the end of a 9.5 m corridor.`; hint `Lower power before the 2 icy patches.`, or `Count the turns: right, left, left, right, ...` when there is no ice.
+**Objectives.** Level definitions gain `title`, `objective` and `hint`, shown in one block above the arena (title on its own line, then the objective, then the hint in muted text). Generated levels use templates filled from facts: `turns`, `slickPatches`, `icePatches` and path length in metres. Example (seed 97): title `Challenge 97: 7 turns, 1 icy patch`; objective `Follow a winding path of 1150 cm to the goal.` (section 16); hint `Lower power before the icy patch and raise it after.`, or `Count the turns: right, left, left, right, ...` when there is no ice.
 
 **Export (`export.js`, no DOM).** `toCpp(programOrText, { title })` returns `{ ok, code, errors }`. Structure of the output:
 - a header comment: generated by Logo for Robots, uncalibrated, tune on a real robot;
@@ -459,51 +463,82 @@ Budget, by simulation:
 - declarations of the board functions the user provides: `setMotorPwm(int left, int right)` (signed -255 to 255), `int readDistanceCm()`, `bool bumperPressed()`, `void delayMs(unsigned long)`, `unsigned long millisNow()`;
 - one `runProgram()` function with one statement block per command and a `// line N` comment.
 
-Mapping: `forward N` gives `setMotorPwm(p, p); delayMs(N * MS_PER_CM / power); setMotorPwm(0, 0);`. Turns work the same way with opposite signs. `repeat N [...]` becomes `for (int iK = 0; iK < N; iK++) { ... }`. `if wall-ahead` becomes `if (readDistanceCm() < WALL_AHEAD_CM) { ... }`. `if bumped` uses a `bumped` flag that is set whenever `bumperPressed()` is polled true and cleared on read. `until-bump` becomes a loop that drives until `bumperPressed()` or `UNTIL_BUMP_MAX_MS`. `power N` sets a `power` variable. `wait N` becomes `delayMs(N * 1000)`. The timing values come from simulating `forward 100` and `left 90` at power 100 once, including acceleration and braking. No third-party brand names appear in the output or the UI.
+Mapping (as built the statements go through small helpers `driveFor(left, right, ms)`, `msFor(...)` and `scaled(pwm)`, and `checkBumped()` for `if bumped`; the effect is as follows): `forward N` gives `setMotorPwm(p, p); delayMs(N * MS_PER_CM / power); setMotorPwm(0, 0);`. Turns work the same way with opposite signs. `repeat N [...]` becomes `for (int iK = 0; iK < N; iK++) { ... }`. `if wall-ahead` becomes `if (readDistanceCm() < WALL_AHEAD_CM) { ... }`. `if bumped` uses a `bumped` flag that is set whenever `bumperPressed()` is polled true and cleared on read. `until-bump` becomes a loop that drives until `bumperPressed()` or `UNTIL_BUMP_MAX_MS`. `power N` sets a `power` variable. `wait N` becomes `delayMs(N * 1000)`. The timing values come from simulating `forward 100` and `left 90` at power 100 once, including acceleration and braking. No third-party brand names appear in the output or the UI.
 
 **Judge shortcuts.** One button row above the editor; each button calls the same load function as the picker.
 
 **`tools/sim-mcp/`.** `server.js` reads newline-delimited JSON-RPC 2.0 on stdin and writes responses on stdout. It handles `initialize`, `tools/list` and `tools/call` for the three tools, and returns errors as tool results. It requires the app's logic files from `../../`. It is not loaded by `index.html` and has no dependencies. The README shows an `mcp.json` entry (`command: "node"`, `args: ["tools/sim-mcp/server.js"]`).
 
-**Second hook.** `.kiro/hooks/run-level-tests-on-save.json`, in the same `v1` format as `run-tests-on-save.json`.
+**Second hook.** `.kiro/hooks/run-level-tests-on-save.json`, in the same `v1` format as `run-tests-on-save.json`. It runs five files: `levels`, `levels.chapters`, `levels.tuning`, `gen` and `gen.property`. The first hook runs a fast subset of 19 files in about 3 s (pinned in `tests/hooks.test.js`, listed in the README); the full suite runs before commits.
+
+**Browser global.** `export.js` attaches to `LFR.exporter` (`export` is a reserved word). The logic files assign `root.LFR.<key> = api` directly instead of `Object.assign`; the effect is the same.
 
 ## 16. UX redesign (R15)
 
-**Zones.** `main` becomes three columns: left 320 px (editor zone), center flexible (arena zone), right 400 px (tabs). Below 1440 px the right zone stays a column (it no longer drops below), and the arena is sized from the available height, so the arena, status line and current tab fit in 768 px. The right panel scrolls inside itself (`max-height: calc(100vh - header)`, `overflow: auto`).
+**Zones.** `main` has three columns: left `calc(36ch + 3.2em + 64px)` (36 characters of code plus the gutter, padding and a scrollbar), center flexible (arena zone), right `minmax(300px, 340px)` (tabs). Below 1440 px the right zone stays a column; below 1180 px it moves under the other two (125% or 150% zoom on a 1366 px screen), and the arena is sized from the available height, so the arena, status line and current tab fit in 768 px. The right panel scrolls inside itself (`max-height: calc(100vh - header)`, `overflow: auto`).
 
-**Status line** (pure helper `statusStrip(state, events, result)`): `t 4.2 s  |  SLIPPING  |  slips so far: 3`. The state word is chosen in this order:
-- Ended: GOAL (pass), OUT OF BATTERY (`battery_flat`), TIMEOUT (`timeout`), STALLED (a `stall` event), otherwise STOPPED.
+**Status line** (pure helper `statusStrip(state, events, result, phase, stallTime, rootType)`, phase `'ready'`, `'running'` or `'ended'`): `t 4.2 s  |  SLIPPING  |  slips so far: 3`. The state word is chosen in this order:
+- Ended: GOAL (pass). On a failure with a known root cause (`rootType`, the first cause from `explain()`) the word names that cause, so the status line agrees with DIAGNOSIS: stall STALLED, slip SLIPPING, battery_flat OUT OF BATTERY, timeout TIMEOUT, bump_timeout and program_ended STOPPED. Without `rootType`: OUT OF BATTERY (`battery_flat`), TIMEOUT (`timeout`), STALLED (a `stall` event), otherwise STOPPED.
 - Running: STALLED if `stallTime >= STALL_TIME`, SLIPPING if a wheel is slipping, otherwise RUNNING.
 - Before a run: READY.
 
-The slip count is the number of `slip` events so far. The detail readout (speed, current, battery, sensor, power) moves into the TELEMETRY tab.
+The slip count is the number of `slip` events so far. The detail line (speed, current, sensor in cm, power, bumper) is in the TELEMETRY tab (`telemetryDetail`). The failure headline (`statusLine`) is `FAIL: <title> (at T s)` and appears once, at the top of DIAGNOSIS; a cause tag (`ROOT CAUSE at T s`, `ALSO at T s`) appears only when there is more than one cause.
 
 **Level text** (`gen.js`):
 - Patches are counted from the map: contiguous runs of `o` cells in path order.
 - Length is the sum of the reference's `forward` distances.
-- The objective says "Follow a winding path of 14.0 m to the goal." when the path has turns, and "Drive down a straight 4.0 m corridor to the goal." when it has none.
+- The objective says "Follow a winding path of 1400 cm to the goal." when the path has turns, and "Drive down a straight 150 cm corridor to the goal." when it has none (lengths in whole cm).
 - Ice levels say "icy patch"; slick levels say "slick patch".
 
 **Legend:** the floor entry reads "ice" when `slickMu < 0.2` and there are slick cells, "slick floor" otherwise, and is hidden when the level has no slick cells.
 
 **Starters** (pure helper `buggyStarter(level)`):
-- Find the last command with a number in the reference: `forward`, `back`, `left`, `right` or `wait`.
+- Find the last command with a number in the reference: `forward`, `back`, `left`, `right` or `wait`. If no reduction of it fails (seeds 107 and 132 reach the goal before it runs), try the command before it, and so on.
 - Reduce it: distances and waits are halved (at least 1), turns lose 45 degrees (at least 1).
 - If the result still passes, try a quarter, then 1. Tests require a failure for every level and every seed checked.
-- Comments: `; starter: has a small bug`, `; <title>`, `; Goal: <objective>`.
+- Comments: `; starter: has a small bug`, then the title and `Goal: <objective>` wrapped by `wrapComment` into lines of at most 36 characters.
+- A program the user already edited for the level is shown instead (R15.15). The jump-to buttons use `shortcutList`'s own starters.
 
 **Tabs.** Two buttons with `role="tab"` and `aria-selected`, and panels with `role="tabpanel"`. A pure helper `tabForState(state)` returns `'telemetry'` for running or pass, `'diagnosis'` for fail, and keeps the current tab before a run. The arrow keys move between tabs.
 
-**Guide line:** a pure helper `guideText(state)` with the four texts in R15.9.
+**Guide line:** a pure helper `guideText(phase)` with the texts in R15.9: `ready`, `running`, `fail`, `pass`, `fix` (a suggested fix is shown) and `applied` (after APPLY FIX, until the next run). Before the first run DIAGNOSIS shows only "No run yet.". During Watch demo the guide line shows the tour caption (section 18).
 
 **Commands popover:** a `<button aria-expanded>` that opens a small box anchored under it. Esc or a click outside closes it, and focus returns to the button.
 
-**Export button:** enabled when `parse(editor).ok`, re-checked on every input. Running does not disable it.
+**Export button:** a pure helper `exportState(text)` returns `{enabled, title}`, enabled when `parse(text).ok`; re-checked on every input. Running does not disable it.
 
 **Diagnosis markers:**
 - The trail stores `{x, y, t}`.
 - A pure helper `positionAt(trail, t)` returns the trail point nearest in time, with linear interpolation between neighbours, clamped to the ends, and `null` for an empty trail.
-- Clicking a cause sets `app.marker = {x, y, t, label}`. The arena draws a ring and a time label placed outside the corridor.
-- The slip bar is a DOM bar, with widths proportional to required and limit forces.
+- Clicking a cause sets `app.marker = {x, y, t, kind}`. The arena draws a ring (red, amber for a slip); the cause and time (`STALL at 4.5 s`) go in a legend entry under the arena, so no text is drawn on the maze. The trail kept for this (`app.track`, every 3rd step) is never trimmed.
+- The slip bar is a DOM bar, with widths proportional to required and limit forces (`slipBar`). Its caption `asked for X N, grip limit Y N` is the only place those numbers appear; `slipCauseText` removes them from the cause sentence above it.
 
 **Ghost path:** when the coach finds a fix, the UI re-simulates the fixed program on the shown layout with the existing recorder, and keeps only its trail as `app.ghost`. The arena draws it dashed in a muted colour, under the real trail. The legend shows "suggested path" while a ghost exists. Apply, Undo, Reset or a level change clears it.
+## 17. As built: details not in the sections above
+
+Documentation only; recorded after the spec audit (`.kiro/spec-audit.md`, C8, C12).
+
+- `sim.js`:
+  - Non-forced events (slip, collision, stall) stop being recorded after `MAX_EVENTS = 500`; end events (goal, timeout, battery_flat, program_ended) are always recorded.
+  - A level without a capacity uses `C.DEFAULT_CAPACITY` (10 C).
+  - `state.steps` counts steps, and `state.t = steps * DT`. `state.stallTime` is how long the current stall has lasted.
+  - The program counts as ended when its commands are done and `|v| < STALL_SPEED` and `|w| < 0.05`.
+  - `createSim(level, program, opts)` takes an optional third argument for tests (`opts.duties` drives the motors directly).
+- `coach.js`:
+  - Turn edits round to 2 decimals.
+  - At most `ATTEMPT_LIMIT * CANDIDATE_CAP` (4 x 3000) edited texts are built, counting ones that do not parse.
+  - `progress` is `{tried, cap, phase}`.
+  - Each edit also carries `node` and `index`.
+
+## 18. Watch demo (R16)
+
+- The tour is data: `TOUR_STEPS` in `ui.js`, nine steps of `{action, caption, wait?, hold}`.
+  - Actions: `load`, `run`, `diagnosis`, `cause`, `suggest`, `apply`, `run`, `pass`, `end`.
+  - Each action calls the function the matching button calls.
+  - `wait: 'run'` waits for the run to end, and `wait: 'coach'` waits for the search to finish.
+  - `hold` is the pause in ms after the step.
+- Speed: 4x (`TOUR_SPEED`). `tourEstimate(steps, runSeconds, coachMs)` gives an upper estimate (about 25 s for level 1).
+- Lock: while playing, the rest of the page is `inert`, and a capture-phase listener drops every other click, change, input and key event. Esc and the Stop button end the tour.
+- Storage: `app.store` is swapped for `readOnlyStore(store)` (reads pass through, writes do nothing).
+- Restore: on the end, Stop or Esc, the run or coach search is reset, then the saved level, program text, tab and speed are restored.
+- Timeout: a wait longer than `TOUR_WAIT_LIMIT_MS` (15 s) ends the tour the same way.
