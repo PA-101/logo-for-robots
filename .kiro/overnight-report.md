@@ -164,3 +164,22 @@ Start: `c37c4f7` on `overnight`, 363 tests. `origin/overnight` and `origin/main`
   2. Seed 97 has 1 icy patch. A design example I wrote in item 3 said 2, and it was fixed before that commit.
   3. The visual audit has 16 states, not the 15 that `.kiro/ux-report.md` said (112 checked states divided by 7 configurations). Corrected.
 - **Looks wrong:** at `ab51f10`, with three old suites running at once, "all 150 seeds generate in under 10 s" failed at 10,084 ms. The same wall-clock test is in today's suite. Generation alone takes about 4.2 s, and it has passed in every normal run, but it can fail on a heavily loaded machine. I did not change it, because raising the limit would weaken the test.
+- Item 5 commits: `7aeaf0d` (README, package.json) and `2db0323` (docs). 372 tests. Pushed.
+
+## Item 6: verify script
+
+- New script `scripts/verify-submission.js`. Its pure checks are exported, and the file system and process wrapper is separate. It checks:
+  - LICENSE;
+  - `.kiro` exists and is not ignored (`git check-ignore`);
+  - 2 agents with front matter;
+  - 2 valid v1 hooks;
+  - `mcp.json` is valid JSON with a server;
+  - the README has the live link;
+  - only relative script and style paths in `index.html`;
+  - no http(s) URLs in the 11 app files;
+  - 16 required docs;
+  - no `[YOU:]` in the README (FAIL), and `[YOU:]` in `docs/` (WARN);
+  - the full suite passes.
+- `tests/verify-submission.test.js` (6 tests) runs the pure checks on good and bad inputs, and the real repository with the suite step off, so the test never starts the suite again.
+- Result now: 11 PASS, 1 WARN (the `[YOU:]` placeholders in five docs, as expected), 0 FAIL. The suite step: 378 of 378.- Found by a test: the new test failed at once, because the README line describing the check contained the placeholder token itself. The line was reworded before committing.
+- Test count: 378.
