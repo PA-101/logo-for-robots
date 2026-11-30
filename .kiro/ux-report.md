@@ -219,3 +219,11 @@ All 13 findings were fixed in one commit, in severity order. Each is checked by 
 |---|---|---|---|
 | tests/ui.test.js | status line starts with "FAIL: <title> " and includes "root cause, at T s" | status line equals "FAIL: <title> (at T s)" exactly | item 2 |
 | tests/ui.test.js | first cause tag equals "LIKELY ROOT CAUSE at T s" | with several causes, tags equal "ROOT CAUSE at T s" and "ALSO at T s" exactly; a single cause has an empty tag; "LIKELY" appears nowhere | item 2 |
+## Item 3: no list before the first run
+
+- Before the first run, DIAGNOSIS says only "No run yet."; the guide line above the editor is the only instruction.
+
+| File | Old assertion | New assertion | Reason |
+|---|---|---|---|
+| tests/ux2.test.js | the DIAGNOSIS panel lists "Write a program.", "Press RUN.", "If it fails, read the diagnosis." | the panel has exactly `<p id="first-steps" class="first-steps">No run yet.</p>` and no list items or instruction words | item 3 |
+| scripts/e2e-ux.js | first screen shows the three lines | first screen shows exactly "No run yet."; the TELEMETRY detail check now expects the sensor reading in cm (item 1) | items 1 and 3 |

@@ -377,8 +377,7 @@ option { color: var(--fg); }
 .tab:hover { color: var(--fg); }
 .tabpanel { overflow: auto; min-height: 0; flex: 1 1 auto; }
 .tabpanel[hidden] { display: none; }
-.first-steps { margin: 4px 0 0; padding-left: 2em; color: var(--fg); }
-.first-steps li { margin-bottom: 6px; }
+.first-steps { margin: 4px 0 0; color: var(--muted); }
 .first-steps[hidden] { display: none; }
 .arena-head { justify-content: flex-start; }
 .seed-row { margin: 0; flex-wrap: wrap; }

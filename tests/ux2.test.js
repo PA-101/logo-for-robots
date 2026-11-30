@@ -243,14 +243,16 @@ test('the page has three zones in order, with the right controls in each', () =>
   }
   assert.ok(headEnd < at('id="arena"') && at('id="arena"') < at('id="status"') && at('id="status"') < right);
   assert.strictEqual((html.match(/<h2>ARENA<\/h2>/g) || []).length, 0, 'no second heading row');
-  // Right: two tabs, one visible panel, and the three first-run lines.
+  // Right: two tabs and one visible panel.
   assert.ok(/<button id="tab-diagnosis"[^>]*role="tab" aria-selected="true" aria-controls="panel-diagnosis">DIAGNOSIS<\/button>/.test(html));
   assert.ok(/<button id="tab-telemetry"[^>]*role="tab" aria-selected="false" aria-controls="panel-telemetry"/.test(html));
   assert.ok(/<div id="panel-telemetry" class="tabpanel" role="tabpanel"[^>]*hidden>/.test(html), 'TELEMETRY hidden at first');
   assert.ok(!/<div id="panel-diagnosis"[^>]*hidden/.test(html));
-  const steps = html.slice(at('id="first-steps"'), html.indexOf('</ol>', at('id="first-steps"')));
-  assert.deepStrictEqual([...steps.matchAll(/<li>([^<]+)<\/li>/g)].map((m) => m[1]),
-    ['Write a program.', 'Press RUN.', 'If it fails, read the diagnosis.']);
+  // Final polish item 3: before the first run DIAGNOSIS says only "No run yet." (was a 3-step list),
+  // so the guide line is the only instruction on screen.
+  assert.ok(html.includes('<p id="first-steps" class="first-steps">No run yet.</p>'));
+  const diag = html.slice(at('id="panel-diagnosis"'), at('id="panel-telemetry"'));
+  assert.ok(!/<li>|Write a program|Press RUN/.test(diag), 'no instruction text in DIAGNOSIS');
   for (const id of ['graph', 'battery-fill', 'telemetry-detail']) assert.ok(at('id="' + id + '"') > at('id="panel-telemetry"'), id + ' in TELEMETRY');
   // Task 39: the detailed numbers (speed, current, sensor, power) moved from under the arena into TELEMETRY.
   for (const id of ['result-panel', 'why']) {

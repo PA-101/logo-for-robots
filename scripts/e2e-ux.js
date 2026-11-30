@@ -29,9 +29,9 @@ async function main() {
     // First screen and first run
     const tabNow = "document.querySelector('[role=tab][aria-selected=true]').id + ' ' + (document.getElementById('panel-telemetry').hidden ? 'D' : 'T')";
     const first = await p.js(`({ guide: document.getElementById('guide').textContent, tab: ${tabNow},
-      steps: document.getElementById('first-steps').hidden, instr: !!document.querySelector('.instruction'),
+      steps: document.getElementById('first-steps').hidden, stepsText: document.getElementById('first-steps').textContent, instr: !!document.querySelector('.instruction'),
       fit: document.documentElement.scrollHeight <= innerHeight && document.documentElement.scrollWidth <= innerWidth })`);
-    check('first screen: guide line, DIAGNOSIS tab with the three first-run lines', first.guide === 'Write a program, then press RUN' && first.tab === 'tab-diagnosis D' && !first.steps && !first.instr, JSON.stringify(first));
+    check('first screen: guide line, DIAGNOSIS tab says only No run yet.', first.guide === 'Write a program, then press RUN' && first.tab === 'tab-diagnosis D' && !first.steps && first.stepsText === 'No run yet.' && !first.instr, JSON.stringify(first));
     if (W === 1366 && H === 768) check('1366x768: the whole page fits without scrolling', first.fit);
     await shot('first-screen');
     await p.js("document.getElementById('run').click()");
@@ -39,7 +39,7 @@ async function main() {
       exp: document.getElementById('export').disabled, msg: document.getElementById('messages').textContent })`);
     await p.sleep(200);
     const detail = await p.js("document.getElementById('telemetry-detail').textContent");
-    check('running: TELEMETRY has the detail line (speed, current, sensor, power)', /^speed [\d.]+ m\/s   current [\d.]+ A\nsensor [\d.]+ m   power \d+%/.test(detail), detail);
+    check('running: TELEMETRY has the detail line (speed, current, sensor, power)', /^speed [\d.]+ m\/s   current [\d.]+ A\nsensor \d+ cm   power \d+%/.test(detail), detail);
     check('running: guide says Running..., TELEMETRY shows, editor locked, Export still enabled', lock.guide === 'Running...' && lock.ro && lock.tab === 'tab-telemetry T' && !lock.exp && lock.msg === '', JSON.stringify(lock));
     await shot('running');
     await p.waitFor(done, 30000);
