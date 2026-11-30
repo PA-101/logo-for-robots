@@ -17,7 +17,7 @@ Facts for a write-up about how Kiro was used on Logo for Robots. Only things tha
 
 ## Hooks
 
-- `.kiro/hooks/run-tests-on-save.json` (`e6a4034`) runs `node --test tests/` when a `.js` file is saved.
+- `.kiro/hooks/run-tests-on-save.json` (`e6a4034`) runs tests when a `.js` file is saved. It ran the whole suite at first. Once that took about 45 s, it was changed to a fast subset that runs in about 3 s (281 of 363 tests; the README lists the files). The full suite is run before each commit.
 - `.kiro/hooks/run-level-tests-on-save.json` (`6ea15b1`) runs the level and generator tests when `levels.js` or `gen.js` is saved. A test checks both files and the matcher.
 - The IDE chat shows 'N hooks triggered' on agent edits; screenshots are in docs/screenshots/hooks/.
 - All test counts in these notes come from explicit `node --test tests/` runs by the agent.

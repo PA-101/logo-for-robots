@@ -279,3 +279,14 @@ All 13 findings were fixed in one commit, in severity order. Each is checked by 
 | File | Old assertion | New assertion | Reason |
 |---|---|---|---|
 | scripts/e2e-markers.js | bar text equals the numbers read from the cause text | bar text equals the caption computed from the same run in Node; each of the two numbers appears exactly once in the card; the cause text has no numbers | item 7 |
+## Item 8: fast save hook
+
+- `.kiro/hooks/run-tests-on-save.json` now runs a fast subset: 19 files, 281 of 363 tests, 2.7 s measured three times on this machine.
+  - The files: parser, physics, tuning, telemetry, explanations, UI helpers, level maps, structure checks, export, coach unit tests and the golden compatibility runs.
+  - Left out: the 150-seed generator, objective and starter tests, the coach property and power searches, MCP and level tuning.
+- The level hook (levels.js and gen.js) is unchanged and takes 9.6 s.
+- The full suite (26 s on the last timing, up to about 45 s) is still run before every commit and before the browser scripts. The README lists the hook's files.
+
+| File | Old assertion | New assertion | Reason |
+|---|---|---|---|
+| tests/hooks.test.js | the save hook equals exactly `node --test tests/` ("the first hook is unchanged") | the save hook equals exactly `node --test` plus the pinned 19-file list. A new test checks that every file exists, the physics, parser and UI helper tests are included, the four slowest files are left out, it is a real subset, and the README names every file. | item 8 |

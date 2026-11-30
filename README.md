@@ -19,6 +19,21 @@ To run the tests, use Node 18 or newer:
 node --test tests/
 ```
 
+That is the full suite (about 25 to 45 s). Run it before every commit and before the browser scripts in `scripts/`.
+
+**Kiro save hooks.** Saving a `.js` file runs a fast subset of the suite, in about 3 s. The subset has these files in `tests/`:
+
+- parser: `lang.test.js`, `lang.property.test.js`, `lang.bumper.test.js`;
+- physics: `sim.test.js`, `sim.property.test.js`, `sim.bumper.test.js`, `tuning.test.js`;
+- telemetry and explanations: `telemetry.test.js`, `explain.test.js`;
+- UI helpers: `ui.test.js`;
+- level maps: `levels.test.js`, `levels.chapters.test.js`;
+- structure: `smoke.test.js`, `nodom.test.js`, `paths.test.js`, `hooks.test.js`;
+- export and coach: `export.test.js`, `coach.test.js`;
+- compatibility (golden runs): `compat.test.js`.
+
+The slow files are left out: the 150-seed generator, objective and starter tests, the coach property and power searches, MCP and level tuning. Saving `levels.js` or `gen.js` also runs the level and generator tests, in about 10 s.
+
 ## What is in it
 
 **Three chapters of handpicked levels**
