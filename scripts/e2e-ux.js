@@ -87,13 +87,26 @@ async function main() {
     await p.js(pick('7'));
     const sw = await p.js(`(() => ({ status: document.getElementById('status').textContent, panel: document.getElementById('result-panel').hidden,
       chips: document.getElementById('layout-chips').hidden, code: document.getElementById('code').value,
-      note: document.getElementById('layout-note').textContent, tag: document.getElementById('telemetry-layout').textContent, noRun: !document.getElementById('first-steps').hidden,
+      note: document.getElementById('level-hint').textContent, tag: document.querySelectorAll('.layout-tag, #layout-note').length, noRun: !document.getElementById('first-steps').hidden,
       jump: [...document.querySelectorAll('#shortcuts .btn.active')].map((b) => b.textContent) }))()`);
-    check('switch: result, chips and layout tag reset, DIAGNOSIS says No run yet.', /^t 0\.0 s  \|  READY  \|  slips so far: 0$/.test(sw.status) && sw.panel && sw.chips && sw.tag === '' && sw.noRun, JSON.stringify(sw).slice(0, 120));
+    check('switch: result, chips and layout tag reset, DIAGNOSIS says No run yet.', /^t 0\.0 s  \|  READY  \|  slips so far: 0$/.test(sw.status) && sw.panel && sw.chips && sw.tag === 0 && sw.noRun, JSON.stringify(sw).slice(0, 120));
     check('switch: editor shows the new level starter', sw.code.startsWith('; starter: has a small bug\n; Level 7: Dark Corridor') && sw.code.includes('; Goal: ') && sw.code.includes('until-bump'), sw.code.split('\n')[0]);
-    check('layouts explained before the run', /3 layouts \(A, B, C\)/.test(sw.note), sw.note);
+    check('layouts explained in one short sentence inside the hint', sw.note.endsWith(' 3 layouts (A, B, C): your program must pass all of them.'), sw.note);
     check('jump-to: active button follows the level', sw.jump.join() === 'Bumpers 7-9', sw.jump.join());
     await shot('after-switch');
+    // Bumper level failure: layouts named once, by the chips plus one "showing B" label.
+    const keep7 = await p.js("document.getElementById('code').value");
+    await p.js(type('forward 150\nright 90\nforward 50'));
+    await p.js("document.querySelector('[data-speed=\"4\"]').click(); document.getElementById('run').click()");
+    await p.waitFor(done, 30000);
+    const lay = await p.js(`(() => ({ chips: [...document.querySelectorAll('#layout-chips .chip')].map((b) => b.textContent),
+      shown: (document.querySelector('#layout-chips .chips-shown') || {}).textContent,
+      why: document.getElementById('why').textContent, tabs: document.querySelector('.tabs').textContent }))()`);
+    check('bumper failure: chips plus one short label, and no other layout naming',
+      lay.chips.join() === 'A PASS,B FAIL,C FAIL' && lay.shown === 'showing B' && !/layout/i.test(lay.why) && !/layout/i.test(lay.tabs), JSON.stringify(lay).slice(0, 200));
+    await shot('bumper-fail');
+    await p.js("document.querySelector('[data-speed=\"1\"]').click()");
+    await p.js(type(keep7));
     await p.js(pick('1'));
     check('switch back: level 1 program remembered', (await p.js("document.getElementById('code').value")) === 'forward 50');
 

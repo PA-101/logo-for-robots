@@ -411,4 +411,4 @@ option { color: var(--fg); }
 .why ol.single { list-style: none; padding-left: 0; }
 /* Visually hidden, still read by screen readers. */
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.seed-note:empty { display: none; }
+.seed-note:empty { display: none; }.chips .chips-shown { margin-left: 4px; }

@@ -253,3 +253,20 @@ All 13 findings were fixed in one commit, in severity order. Each is checked by 
 | tests/ui.test.js | level 1 starter is "...; Goal: <objective>" on one line; other starters include "; Goal: <objective>" | the exact wrapped level 1 starter; for other levels, comment lines ≤ 36 characters and the goal lines rejoin to exactly "Goal: <objective>" | item 5 |
 | tests/ux2.test.js, tests/starters-coach.test.js | line 2 is "; <title>", line 3 is "; Goal: <objective>", and the code starts at line 4 | the comment block rejoins exactly to "<title> Goal: <objective>", every comment line ≤ 36, the goal starts its own line, and the code is every non-comment line | item 5 |
 | scripts/e2e-ux.js | after a level switch, the result panel is hidden | also "No run yet." is shown | item 3 follow-up |
+## Item 6: bumper levels name the layouts once
+
+- The layouts are now named in one place: the chips row, `LAYOUTS  A PASS  B FAIL  C FAIL  showing B`. Removed:
+  - the "(layout B)" tags on the TELEMETRY tab and the BATTERY heading;
+  - the "layout B:" prefix in the failure headline;
+  - the "Layout B:" note above the causes;
+  - the "Slowest layout: C." note.
+- A multi-layout pass reads "PASS on all 3 layouts. Slowest: Reached the goal in 8.1 s ...".
+- The orange two-sentence block above the arena is gone. The hint ends with one short sentence: "3 layouts (A, B, C): your program must pass all of them." (`hintText`).
+- Browser check added: a level 7 failure shows exactly the three chips, "showing B", and no other "layout" text in DIAGNOSIS or the tabs. `e2e-ux.js` 36 of 36, `e2e-levels.js` with no page errors.
+
+| File | Old assertion | New assertion | Reason |
+|---|---|---|---|
+| tests/ui.test.js | TELEMETRY tab and BATTERY heading each have a layout-tag span | neither has one; no `layout-tag`, `telemetry-layout`, `battery-layout` or `layout-note` on the page; the chips label "showing <name>" exists; no other layout naming in the result code | item 6 |
+| tests/ui.test.js | layoutNote is "This level has 3 layouts (A, B, C) with different lengths. Your program must pass all of them." | layoutNote is exactly "3 layouts (A, B, C): your program must pass all of them."; hintText for levels 7 to 9 is exactly the hint plus that sentence, and unchanged elsewhere | item 6 |
+| tests/ui.test.js | page has `id="layout-note"` | page has no `id="layout-note"` (seed-note is still checked) | item 6 |
+| scripts/e2e-ux.js | layout note text above the arena; TELEMETRY tag empty after a switch | the hint ends with the exact sentence; no layout tag elements exist | item 6 |

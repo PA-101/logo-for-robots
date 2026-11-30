@@ -458,13 +458,21 @@
     return -1;
   }
 
-  // One line that explains layouts, for levels that have several.
+  // One short sentence that explains layouts, for levels that have several. It goes inside the hint
+  // (final polish item 6), so the layouts are otherwise named only by the chips.
   function layoutNote(level) {
     var n = level && level.layoutCount > 1 ? level.layoutCount : 0;
     if (!n) return '';
     var names = [];
     for (var i = 0; i < n; i++) names.push(String.fromCharCode(65 + i));
-    return 'This level has ' + n + ' layouts (' + names.join(', ') + ') with different lengths. Your program must pass all of them.';
+    return n + ' layouts (' + names.join(', ') + '): your program must pass all of them.';
+  }
+
+  // The hint text: the level's hint, plus the layout sentence on multi-layout levels.
+  function hintText(level) {
+    var hint = level && typeof level.hint === 'string' ? level.hint : '';
+    var note = layoutNote(level);
+    return note ? (hint ? hint + ' ' : '') + note.charAt(0).toUpperCase() + note.slice(1) : hint;
   }
 
   var ARENA_PAD = 14;        // CSS px between the canvas edge and the level drawing
@@ -512,6 +520,7 @@
     parseErrorStatus: parseErrorStatus,
     jumpActiveIndex: jumpActiveIndex,
     layoutNote: layoutNote,
+    hintText: hintText,
     CHALLENGE_VALUE: CHALLENGE_VALUE,
     arenaHeight: arenaHeight,
     lineDiff: lineDiff,
@@ -658,9 +667,7 @@
     el.levelTitle.textContent = view.title;
     el.levelObjective.textContent = view.objective;
     el.hintBox.open = false;
-    el.hint.textContent = app.level.hint || '';
-    el.layoutNote.textContent = layoutNote(app.level);
-    el.layoutNote.hidden = !el.layoutNote.textContent;
+    el.hint.textContent = hintText(app.level);
     var floor = floorLegend(app.level);
     $('legend-floor').hidden = !floor;
     $('legend-floor-text').textContent = floor || '';
@@ -706,7 +713,6 @@
     app.slipSeen = [-1e9, -1e9];
     app.coach = null;                       // Reset cancels a coach search in progress
     if (el.chips) renderChips(null);
-    setLayoutLabels('');
     lockEditor(false);
     app.verdictLine = null;
     app.combined = null;
@@ -743,7 +749,6 @@
     showMessage('');
     app.lastRunText = el.code.value;        // the coach fixes the program that actually ran
     app.lastProgram = parsed.program;
-    if (app.layouts && app.layouts.length > 1) setLayoutLabels(app.level.layout);
     app.sim = L.sim.createSim(app.level, parsed.program);
     app.tel.record(app.sim.state, 0);
     app.track.push({ x: app.sim.state.x, y: app.sim.state.y, t: 0 });
@@ -830,30 +835,21 @@
     }
     var combined = combineLayouts(names, results, show);
     var sim = sims[combined.focus], level = layouts[combined.focus];
-    var layoutName = combined.chips[combined.focus].name;
     // One explanation feeds both the status line and the panel.
     var exp = L.explain.explain({ result: sim.result, events: sim.events, state: sim.state, level: level });
     app.rootType = exp.causes && exp.causes[0] ? exp.causes[0].type : null;   // status word follows DIAGNOSIS
     var line = statusLine(exp, L.explain.fmt);
-    if (combined.multi && !combined.pass) line.text = line.text.replace(/^FAIL: /, 'FAIL: layout ' + layoutName + ': ');
-    if (combined.multi && combined.pass) line.text = line.text.replace(/^PASS: /, 'PASS on all ' + combined.chips.length + ' layouts. Slowest, layout ' + layoutName + ': ');
+    // Layouts are named only by the chips and their "showing B" label (final polish item 6).
+    if (combined.multi && combined.pass) line.text = line.text.replace(/^PASS: /, 'PASS on all ' + combined.chips.length + ' layouts. Slowest: ');
     // The verdict sentence heads the result panel; the status line stays time/state/slips.
     app.verdictLine = { kind: line.kind, text: line.text };
     el.status.setAttribute('data-verdict', app.verdictLine.text);   // for the browser check scripts
     updateReadout();
     renderChips(combined);
-    setLayoutLabels(combined.multi ? layoutName : '');
     app.combined = combined;
     setGuide();
     selectTab(tabForState(currentPhase(), app.tab));
-    renderWhy(sim, exp, combined.multi ? (combined.pass ? 'Slowest layout: ' + layoutName + '.' : 'Layout ' + layoutName + ':') : '');
-  }
-
-  // "TELEMETRY (layout B)" and "BATTERY (layout B)" on multi-layout levels, empty otherwise.
-  function setLayoutLabels(name) {
-    var text = name ? ' (layout ' + name + ')' : '';
-    if (el.telemetryLayout) el.telemetryLayout.textContent = text;
-    if (el.batteryLayout) el.batteryLayout.textContent = text;
+    renderWhy(sim, exp);
   }
 
   function renderChips(combined) {
@@ -874,6 +870,13 @@
       b.addEventListener('click', function () { run(c.index); });
       box.appendChild(b);
     });
+    var shown = combined.chips.filter(function (c) { return c.shown; })[0];
+    if (shown) {
+      var note = document.createElement('span');
+      note.className = 'label chips-shown';
+      note.textContent = 'showing ' + shown.name;
+      box.appendChild(note);
+    }
   }
 
   // 'ready', 'running', 'pass' or 'fail', for the guide line and the tabs.
@@ -1339,7 +1342,7 @@
   }
 
   // ---- result panel ("RESULT" on pass, "WHY DID IT FAIL?" on failure) ------
-  function renderWhy(sim, exp, layoutNote) {
+  function renderWhy(sim, exp) {
     var box = el.why;
     box.textContent = '';
     box.classList.remove('flash', 'flash-pass');
@@ -1358,21 +1361,10 @@
     if (view.kind === 'pass') {
       var line = document.createElement('p');
       line.className = 'verdict pass';
-      line.textContent = view.line;
+      // Multi-layout pass: "PASS on all 3 layouts. Slowest: ..." (the chips say which one is shown).
+      line.textContent = app.combined && app.combined.multi && app.verdictLine ? app.verdictLine.text : view.line;
       box.appendChild(line);
-      if (layoutNote) {
-        var passNote = document.createElement('p');
-        passNote.className = 'layout-note pass';
-        passNote.textContent = layoutNote;
-        box.appendChild(passNote);
-      }
     } else if (view.causes.length) {
-      if (layoutNote) {
-        var note = document.createElement('p');
-        note.className = 'layout-note';
-        note.textContent = layoutNote;
-        box.appendChild(note);
-      }
       var ol = document.createElement('ol');
       if (view.causes.length === 1) ol.className = 'single';   // one cause: no number, no tag
       view.causes.forEach(function (c, i) {
@@ -1725,12 +1717,9 @@
     app.store = createStore(function () { return root.localStorage; });
     el.seed = $('seed');
     el.seedNote = $('seed-note');
-    el.layoutNote = $('layout-note');
     el.seedRow = $('seed-row');
     el.levelTitle = $('level-title');
     el.chips = $('layout-chips');
-    el.telemetryLayout = $('telemetry-layout');
-    el.batteryLayout = $('battery-layout');
     el.levelObjective = $('level-objective');
     el.hintBox = $('hint-box');
     el.guide = $('guide');

@@ -457,10 +457,15 @@ test('on real chapter 3 runs the shown layout is the one the panel explains', ()
   assert.strictEqual(combineLayouts(names, ref.map((s) => s.result), slow).focus, slow);
 });
 
-// UX redesign R15.8: the TELEMETRY heading became the TELEMETRY tab, which carries the layout tag.
-test('the TELEMETRY tab and BATTERY heading have a layout tag', () => {
-  assert.ok(/<button id="tab-telemetry"[^>]*role="tab"[^>]*>TELEMETRY<span id="telemetry-layout" class="layout-tag"><\/span><\/button>/.test(html));
-  assert.ok(html.includes('BATTERY<span id="battery-layout" class="layout-tag"></span>'));
+// Final polish item 6: layouts are named once, by the chips and their "showing B" label, so the
+// TELEMETRY tab and BATTERY heading no longer carry a layout tag (was: both had a layout-tag span).
+test('the TELEMETRY tab and BATTERY heading carry no layout tag; the chips name the layouts', () => {
+  assert.ok(/<button id="tab-telemetry"[^>]*role="tab"[^>]*>TELEMETRY<\/button>/.test(html));
+  assert.ok(html.includes('<span class="label">BATTERY</span>'));
+  assert.ok(!/layout-tag|telemetry-layout|battery-layout|id="layout-note"/.test(html), 'no other layout labels on the page');
+  const src = fs.readFileSync(path.join(__dirname, '..', 'ui.js'), 'utf8');
+  assert.ok(src.includes("note.textContent = 'showing ' + shown.name;"), 'one short label next to the chips');
+  assert.ok(!/'FAIL: layout '|'Layout ' \+ layoutName|Slowest layout: /.test(src), 'no other layout naming in the result text');
 });
 
 // ---- compact coach diff (overnight item 2) ---------------------------------------
@@ -574,10 +579,18 @@ test('jumpActiveIndex: the button for the current chapter or challenge seed', ()
   assert.strictEqual(ux.jumpActiveIndex(list, null), -1);
 });
 
-test('layoutNote explains layouts only on multi-layout levels', () => {
-  assert.strictEqual(ux.layoutNote(levelsMod.getLevel(7)), 'This level has 3 layouts (A, B, C) with different lengths. Your program must pass all of them.');
+// Final polish item 6: one short sentence, shown inside the hint (was a two-sentence orange block
+// above the arena: "This level has 3 layouts (A, B, C) with different lengths. Your program must pass all of them.").
+test('layoutNote explains layouts only on multi-layout levels, inside the hint', () => {
+  assert.strictEqual(ux.layoutNote(levelsMod.getLevel(7)), '3 layouts (A, B, C): your program must pass all of them.');
   assert.strictEqual(ux.layoutNote(levelsMod.getLevel(4)), '');
   assert.strictEqual(ux.layoutNote(null), '');
+  for (const id of [7, 8, 9]) {
+    const l = levelsMod.getLevel(id);
+    assert.strictEqual(ux.hintText(l), l.hint + ' 3 layouts (A, B, C): your program must pass all of them.');
+  }
+  assert.strictEqual(ux.hintText(levelsMod.getLevel(4)), levelsMod.getLevel(4).hint, 'no layout sentence on one-layout levels');
+  assert.strictEqual(ux.hintText(null), '');
 });
 
 // UX redesign R15.9: the instruction under RUN became the one guide line above the editor.
@@ -588,7 +601,9 @@ test('the page has the guide line above the editor, units in the commands list, 
   // Final polish item 1: the page shows the battery as a percentage and never names coulombs (was: "Battery charge is in C (coulombs)").
   assert.ok(/Units: distances in cm, turns in degrees, time in seconds\. The battery is shown as a percentage of a full charge\./.test(html));
   assert.ok(!/coulomb|\d C\b/i.test(html.replace(/<dialog[\s\S]*<\/dialog>/, '')), 'no coulombs on the page');
-  for (const id of ['seed-note', 'layout-note']) assert.ok(html.includes('id="' + id + '"'), id);
+  // Final polish item 6: the layout note moved into the hint, so only seed-note remains (was seed-note and layout-note).
+  assert.ok(html.includes('id="seed-note"'));
+  assert.ok(!html.includes('id="layout-note"'));
   assert.ok(/id="seed-prev"[^>]*title="[^"]*wraps to 150/.test(html) && /id="seed-next"[^>]*title="[^"]*wraps to 1\)/.test(html));
 });
 
