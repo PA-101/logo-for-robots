@@ -1,6 +1,6 @@
 # UX redesign screenshots
 
-`before/` is the UI at commit `09da587` (just before the redesign). `after/` is the redesigned UI. Each has four window configurations: 1366x768 and 1920x1080 at 100% zoom, and 1366x768 at 125% and 150% zoom.
+`before/` is the UI at commit `09da587` (just before the redesign), in four window configurations: 1366x768 and 1920x1080 at 100% zoom, and 1366x768 at 125% and 150% zoom. `after/` is the current UI (final run, with Watch demo) in all seven audited configurations: 1280x720, 1366x768 and 1920x1080 at 100%, and 1366x768 and 1920x1080 at 125% and 150%.
 
 Made with `node scripts/audit.js <folder>`. The images were reduced to 256-colour PNGs to keep the repository small. `audit-report.json` in each folder lists the automatic layout findings for all seven audit configurations: `{}` means none.
 

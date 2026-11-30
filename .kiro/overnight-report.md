@@ -183,3 +183,51 @@ Start: `c37c4f7` on `overnight`, 363 tests. `origin/overnight` and `origin/main`
 - `tests/verify-submission.test.js` (6 tests) runs the pure checks on good and bad inputs, and the real repository with the suite step off, so the test never starts the suite again.
 - Result now: 11 PASS, 1 WARN (the `[YOU:]` placeholders in five docs, as expected), 0 FAIL. The suite step: 378 of 378.- Found by a test: the new test failed at once, because the README line describing the check contained the placeholder token itself. The line was reworded before committing.
 - Test count: 378.
+
+- Item 6 commit: `f59ae9a` (378 tests). Pushed.
+
+## Item 7: final checks
+
+- **Visual audit:** 16 states in 7 configurations: 1280x720, 1366x768 and 1920x1080 at 100%, and 1366x768 and 1920x1080 at 125% and 150%. Result: **0 issues in 112 states**, and no console errors. I also looked at the 1366x768 ready screen and the 1920x1080 150% slip failure by eye: Watch demo sits next to COMMANDS and Export code, and nothing is clipped. No fix was needed.
+- **Screenshots:** `docs/screenshots/ux2/after/` was refreshed in all 7 configurations, which closes spec-audit D2 (the 1920x1080 125% and 150% shots were missing), as 256-colour PNGs. `docs/screenshots/ux2/README.md` was updated.
+- **Full suite three times** (one after another, in a separate window):
+
+  | Run | Tests | Pass | Fail | Duration |
+  |---|---|---|---|---|
+  | 1 | 378 | 376 | 2 | 77.8 s |
+  | 2 | 378 | 376 | 2 | 77.1 s |
+  | 3 | 378 | 376 | 2 | 77.2 s |
+
+  - The same 2 tests failed each time, and both are wall-clock limits:
+    - `tests/gen.coach.test.js` "the coach fixes a halved last leg on 10 generated levels ... in under 15 s": 15.96 s, 15.16 s, 15.41 s;
+    - `tests/gen.property.test.js` "all 150 seeds generate in under 10 s": 14.5 s, 14.0 s, 13.8 s.
+  - The results themselves did not vary: the coach's `tried` counts were identical in all three runs (5:28 20:49 35:70 ...), and every other test passed.
+  - Cause: the machine slowed down. Earlier tonight the same code passed 378 of 378 in about 30 s, and 150 seeds took 4.2 s. During these runs 150 seeds took 11.7 s even outside the test runner, with the CPU 4% busy. The laptop is on battery (68 to 69%, discharging), and the CPU reports 2000 MHz. I did not change any power setting.
+- **Blocked: committing item 7.** The rule is to commit only when the full suite passes, and those two timing tests cannot pass on this power state. Raising their limits would weaken them, so I did not. Two attempts (the three runs, then a check of the bare generation time a minute later) gave the same result.
+  - The refreshed screenshots, `docs/screenshots/ux2/README.md` and this report are left **uncommitted** in the working tree.
+  - To finish: plug in the laptop, run `node --test tests/`, and if it passes 378 of 378, commit these files.
+- **Tag:** local tag `submission-candidate` on `f59ae9a`, the last commit whose full suite passed (378 of 378). It was not pushed.
+- **Headless browsers left running:** 0, checked by command line (`remote-debugging-port`). The Chrome windows that are open are your own browser, and I did not touch them. The temporary worktrees used to recount old test totals were removed.
+
+## Final summary
+
+- **Items:**
+  - 1 hygiene: `06ac184`;
+  - 2 Watch demo: `43d83b1`;
+  - 3 spec auditor: `ff2ed26`, `ada0b21`, `7ca3034`, `2fe841f`;
+  - 4 soak: `d59d2db`;
+  - 5 submission docs: `7aeaf0d`, `2db0323`;
+  - 6 verify script: `f59ae9a`;
+  - 7 checks done, but its commit is blocked (see above).
+- **Pushed:** `origin/overnight` is at `f59ae9a`. `main` was not touched.
+- **Tests:** 378 at `f59ae9a`, all passing when committed.
+- **Kiro configuration in the repo:**
+  - hooks: `run-tests-on-save.json` (fast subset) and `run-level-tests-on-save.json`;
+  - agents: `ux-reviewer` and `spec-auditor`, both read-only;
+  - `mcp.json` with a relative path.
+- **Bugs found by tests in this run:** one, in my own README wording (it contained the placeholder token), caught by the new verify test before committing. No app bugs. **Found by the spec audit:** test gaps and documentation drift, no app bugs. **Found by the soak:** no app bugs, two script problems.
+- **Looks wrong or needs your decision:**
+  1. Two wall-clock tests fail on a slow machine (see above).
+  2. `product.md` says saving is out of scope, but the editor remembers each level's program in browser storage.
+  3. The slowest ice seeds take over 2 minutes even at 4x.
+  4. The `[YOU:]` placeholders in five docs are yours to fill.
