@@ -47,8 +47,8 @@ test('every generated level has the same, and its text matches the level', () =>
     const metres = d.reference.match(/^forward (\d+)$/gm).reduce((a, l) => a + Number(l.split(' ')[1]) / 100, 0);
     // UX redesign R15: a route with turns is a "winding path"; only a turn-free route is a corridor.
     const want = turnLines.length > 0
-      ? 'Follow a winding path of ' + metres.toFixed(1) + ' m to the goal.'
-      : 'Drive down a straight ' + metres.toFixed(1) + ' m corridor to the goal.';
+      ? 'Follow a winding path of ' + Math.round(metres * 100) + ' cm to the goal.'
+      : 'Drive down a straight ' + Math.round(metres * 100) + ' cm corridor to the goal.';   // final polish item 1: cm, was m
     assert.strictEqual(d.objective, want, label + ': ' + d.objective + ' vs ' + metres);
     assert.ok(!/\ba 8|\ba 11\.|\ba 18\./.test(d.objective), label + ': article: ' + d.objective);
   }

@@ -1,4 +1,4 @@
-﻿(function (root) {
+(function (root) {
   'use strict';
 
   // Challenge Mode generator (design.md section 13). From a seed 1 to 150 it builds a corridor
@@ -205,13 +205,13 @@
       hint = 'Count the turns: ' + f.turnList.join(', ') + '.';
       if (f.slickPatches) hint += ' Expect some wheel slip on the ' + (f.slickPatches === 1 ? 'slick patch' : plural(f.slickPatches, 'slick patch')) + '.';
     }
-    var m = f.metres.toFixed(1);
+    var m = String(Math.round(f.metres * 100));   // shown in cm, like the language
     return {
       title: 'Challenge ' + seed + ': ' + parts.join(', '),
       // A path with turns is a winding path; only a path without turns is a straight corridor.
       objective: f.turns > 0
-        ? 'Follow a winding path of ' + m + ' m to the goal.'
-        : 'Drive down a straight ' + m + ' m corridor to the goal.',
+        ? 'Follow a winding path of ' + m + ' cm to the goal.'
+        : 'Drive down a straight ' + m + ' cm corridor to the goal.',
       hint: hint
     };
   }
@@ -224,7 +224,7 @@
       facts: { turns: 0, slickPatches: 0, icePatches: 0, metres: 1.5, turnList: [] }
     };
     def.title = 'Challenge ' + seed + ': a straight corridor';
-    def.objective = 'Drive down a straight 1.5 m corridor to the goal.';
+    def.objective = 'Drive down a straight 150 cm corridor to the goal.';
     def.hint = 'Drive straight ahead.';
     var b = budget(def);
     if (b) { def.capacity = b.capacity; def.timeLimit = b.timeLimit; }

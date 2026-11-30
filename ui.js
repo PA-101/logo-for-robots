@@ -894,7 +894,7 @@
     if (!el.panelTelemetry.hidden) {
       var st = app.sim.state, f = L.explain.fmt;
       var detail = 'speed ' + f(Math.abs(st.v), 2) + ' m/s   current ' + f(st.current, 2) + ' A\n' +
-        'sensor ' + f(st.sensor, 2) + ' m   power ' + f((st.power || 1) * 100, 0) + '%' + (st.bumper ? '   BUMPER PRESSED' : '');
+        'sensor ' + f(st.sensor * 100, 0) + ' cm   power ' + f((st.power || 1) * 100, 0) + '%' + (st.bumper ? '   BUMPER PRESSED' : '');
       if (el.teleDetail.textContent !== detail) el.teleDetail.textContent = detail;
     }
   }

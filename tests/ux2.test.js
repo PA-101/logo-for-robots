@@ -118,7 +118,9 @@ test('all 150 seeds: turns, icy/slick patches and path length in the text equal 
       assert.strictEqual(nums.length, 1, label + ': no patch count without slick cells: ' + d.title);
       assert.ok(!/patch/.test(d.title + d.hint), label);
     }
-    assert.deepStrictEqual(numbers(d.objective), [w.metres], label + ': objective length: ' + d.objective);
+    // Final polish item 1: the length is given in cm (was the metre value).
+    assert.deepStrictEqual(numbers(d.objective), [Math.round(w.metres * 100)], label + ': objective length: ' + d.objective);
+    assert.ok(/ cm (to the goal|corridor)/.test(d.objective), label + ': ' + d.objective);
     if (w.turns > 0) {
       assert.ok(/winding path/.test(d.objective) && !/corridor/.test(d.objective), label + ': ' + d.objective);
     } else {
@@ -320,4 +322,25 @@ test('slipBar quotes the same peak force and grip limit as the explanation', () 
 test('page: legend entries for the suggested path and the cause marker start hidden', () => {
   assert.ok(/<span id="legend-ghost" hidden><i class="sw ghost"><\/i>suggested path<\/span>/.test(html));
   assert.ok(/<span id="legend-marker" hidden>/.test(html));
+});
+
+// ---- final polish item 1: units ---------------------------------------------------
+
+test('user-facing text uses cm and battery percent: no metres and no coulombs', () => {
+  const exp = require('../explain.js');
+  const bad = /\d(\.\d+)? m\b|\d(\.\d+)? C\b|coulomb/i;
+  const texts = [];
+  const runs = [[1, 'forward 400'], [1, 'wait 30'], [1, 'forward 50'], [4, 'forward 450\nright 90\nforward 100\nright 90\nforward 450'], [7, 'forward 150\nright 90\nforward 50']];
+  for (const [id, text] of runs) {
+    for (const level of levels.getLayouts(id)) {
+      const sim = runToEnd(level, parse(text).program);
+      const e = exp.explain({ result: sim.result, events: sim.events, state: sim.state, level });
+      texts.push(e.title, e.summary, ...e.causes.map((c) => c.text));
+    }
+    texts.push(coachMod.coach(levels.getLayouts(id).length > 1 ? levels.getLayouts(id) : levels.getLevel(id), text).explanation);
+  }
+  for (let id = 1; id <= 9; id++) { const l = levels.getLevel(id); texts.push(l.objective, l.hint, ux.starterProgram(l)); }
+  for (const seed of [1, 75, 150]) { const d = gen.generate(seed); texts.push(d.title, d.objective, d.hint); }
+  for (const t of texts) assert.ok(!bad.test(t), JSON.stringify(t));
+  assert.ok(texts.some((t) => / cm short of the goal\./.test(t)) && texts.some((t) => /% of the battery/.test(t)));
 });

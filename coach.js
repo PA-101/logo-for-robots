@@ -268,16 +268,16 @@
     var line = 'Before: ' + (root ? root.text : exp.summary);
     // The battery sentence already gives the end time and the charge used.
     if (!root || root.type !== 'battery_flat') {
-      line += ' The run ended at ' + fmt(before.t, 1) + ' s after using ' + fmt(before.used, 2) + ' C.';
+      line += ' The run ended at ' + fmt(before.t, 1) + ' s after using ' + pctOf(before.used, before.capacity) + '% of the battery.';
     }
     return line;
   }
 
   function afterLine(after) {
-    var pct = after.capacity > 0 ? after.used / after.capacity * 100 : 0;
-    return 'After: the robot reaches the goal in ' + fmt(after.t, 1) + ' s using ' + fmt(after.used, 2) +
-      ' C of ' + fmt(after.capacity, 2) + ' C (' + fmt(pct, 0) + '% of the battery).';
+    return 'After: the robot reaches the goal in ' + fmt(after.t, 1) + ' s using ' + pctOf(after.used, after.capacity) + '% of the battery.';
   }
+  // Battery use as a whole percentage of the capacity (user-facing text never shows coulombs).
+  function pctOf(used, capacity) { return fmt(capacity > 0 ? used / capacity * 100 : 0, 0); }
 
   function failResult(text, message, tried) {
     return { found: false, program: typeof text === 'string' ? text : '', edits: [], explanation: message, tried: tried || 0 };
@@ -328,9 +328,8 @@
     }
 
     function multiAfterLine(after) {
-      var pct = after.capacity > 0 ? after.used / after.capacity * 100 : 0;
       return 'After: the robot reaches the goal on all ' + levels.length + ' layouts; the slowest takes ' + fmt(after.t, 1) +
-        ' s and the most charge used is ' + fmt(after.used, 2) + ' C of ' + fmt(after.capacity, 2) + ' C (' + fmt(pct, 0) + '% of the battery).';
+        ' s and the most battery used is ' + pctOf(after.used, after.capacity) + '%.';
     }
     var state = {
       phase: 'done', tried: 0, attempts: 0, passedCount: 0, best: null, closest: null,
@@ -396,7 +395,7 @@
       var msg = 'Tried ' + state.tried + ' small changes to distances, turn angles and waits, and none reached the goal.';
       if (state.tried >= cap) msg += ' The search stopped at its limit of ' + cap + ' changes.';
       if (state.closest && isFinite(state.closest.run.distance)) {
-        msg += ' The closest ended ' + fmt(state.closest.run.distance, 2) + ' m from the goal (' +
+        msg += ' The closest ended ' + fmt(state.closest.run.distance * 100, 0) + ' cm from the goal (' +
           state.closest.edits.map(function (e) { return e.text; }).join('; ') + ').';
       }
       msg += ' The program probably needs a different command, not a different number.';

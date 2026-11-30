@@ -567,7 +567,9 @@ test('the page has the guide line above the editor, units in the commands list, 
   const guide = html.indexOf('<p id="guide" class="guide" role="status" aria-live="polite">Write a program, then press RUN</p>');
   assert.ok(guide > html.indexOf('id="editor-panel"') && guide < html.indexOf('id="code"'), 'guide line just above the editor');
   assert.ok(!html.includes('class="instruction"'), 'no second instruction text');
-  assert.ok(/Units: distances in cm, turns in degrees, time in seconds\. Battery charge is in C \(coulombs\)/.test(html));
+  // Final polish item 1: the page shows the battery as a percentage and never names coulombs (was: "Battery charge is in C (coulombs)").
+  assert.ok(/Units: distances in cm, turns in degrees, time in seconds\. The battery is shown as a percentage of a full charge\./.test(html));
+  assert.ok(!/coulomb|\d C\b/i.test(html.replace(/<dialog[\s\S]*<\/dialog>/, '')), 'no coulombs on the page');
   for (const id of ['seed-note', 'layout-note']) assert.ok(html.includes('id="' + id + '"'), id);
   assert.ok(/id="seed-prev"[^>]*title="[^"]*wraps to 150/.test(html) && /id="seed-next"[^>]*title="[^"]*wraps to 1\)/.test(html));
 });

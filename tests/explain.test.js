@@ -27,13 +27,15 @@ test('stall: says it stalled against a wall with the duration in s and the curre
   assert.strictEqual(r.title, 'Stalled against a wall');
 });
 
-test('battery flat: says the battery ran flat with the time and the charge used', () => {
+// Final polish item 1: user-facing battery figures are percentages, never coulombs (was: includes '3.00 C').
+test('battery flat: says the battery ran flat with the time and that all of the charge was used', () => {
   const ev = { type: 'battery_flat', t: 7.05, charge_used: 3 };
   const r = explain({ result: fail('battery_flat'), events: [ev], state: {} });
   const text = r.causes[0].text;
   assert.ok(text.includes('battery ran flat'), text);
   assert.ok(text.includes('7.1 s'), text);
-  assert.ok(text.includes('3.00 C'), text);
+  assert.strictEqual(text, 'The battery ran flat at 7.1 s after using 100% of its charge. With no power the motors stop.');
+  assert.ok(!/\d C\b|coulomb/.test(text), 'no coulombs in the text');
 });
 
 test('slip: gives the count, the peak required force and the friction limit in N', () => {
@@ -63,14 +65,16 @@ test('timeout: gives the time limit and the distance to the goal', () => {
   const text = r.causes[0].text;
   assert.ok(text.includes('Time ran out'), text);
   assert.ok(text.includes('12 s limit'), text);
-  assert.ok(text.includes('2.24 m'), text);
+  // Final polish item 1: distances in cm like the language (was: includes '2.24 m').
+  assert.strictEqual(text, 'Time ran out at the 12 s limit, 224 cm from the goal.');
 });
 
 test('program ended with no cause events: finished short of the goal, with the distance', () => {
   const ev = { type: 'program_ended', t: 2, distance_to_goal: 0.6211 };
   const r = explain({ result: fail('program_ended'), events: [ev], state: {} });
   assert.strictEqual(r.causes.length, 1);
-  assert.strictEqual(r.causes[0].text, 'The program finished 0.62 m short of the goal.');
+  // Final polish item 1: cm (was: '0.62 m short').
+  assert.strictEqual(r.causes[0].text, 'The program finished 62 cm short of the goal.');
   assert.strictEqual(r.causes[0].root, true);
 });
 
@@ -106,7 +110,9 @@ test('numbers in the text are exactly the event fields, formatted', () => {
   assert.ok(stallCause.text.includes(fmt(stall.duration, 1) + ' s'), stallCause.text);
   assert.ok(stallCause.text.includes(fmt(stall.current, 2) + ' A'), stallCause.text);
   assert.ok(flatCause.text.includes(fmt(flat.t, 1) + ' s'), flatCause.text);
-  assert.ok(flatCause.text.includes(fmt(flat.charge_used, 2) + ' C'), flatCause.text);
+  // Final polish item 1: the event still records the charge in coulombs (all of it), the text gives 100%.
+  assert.strictEqual(flat.charge_used, getLevel(1).capacity);
+  assert.ok(flatCause.text.includes('after using 100% of its charge'), flatCause.text);
 });
 
 test('real runs: driving into a wall blames the stall first', () => {

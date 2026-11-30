@@ -165,11 +165,12 @@ test('level 1: walking into the wall is fixed and the explanation quotes the sta
   const used = after.capacity - after.state.charge;
   const lines = r.explanation.split('\n');
   const beforeExp = explain({ result: before.result, events: before.events, state: before.state });
+  // Final polish item 1: battery use as a percentage of the capacity, not in C (logged in .kiro/ux-report.md).
   assert.strictEqual(lines[0], 'Before: ' + beforeExp.causes[0].text +
-    ' The run ended at ' + fmt(before.state.t, 1) + ' s after using ' + fmt(before.capacity - before.state.charge, 2) + ' C.');
+    ' The run ended at ' + fmt(before.state.t, 1) + ' s after using ' + fmt((before.capacity - before.state.charge) / before.capacity * 100, 0) + '% of the battery.');
   assert.strictEqual(lines[1], 'Change: ' + r.edits.map((e) => e.text).join('; ') + '.');
-  assert.strictEqual(lines[2], 'After: the robot reaches the goal in ' + fmt(after.state.t, 1) + ' s using ' + fmt(used, 2) +
-    ' C of 3.00 C (' + fmt(used / 3 * 100, 0) + '% of the battery).');
+  assert.strictEqual(lines[2], 'After: the robot reaches the goal in ' + fmt(after.state.t, 1) + ' s using ' + fmt(used / 3 * 100, 0) + '% of the battery.');
+  assert.strictEqual(after.capacity, 3, 'level 1 capacity');
   assert.ok(lines.includes('Stall: ' + fmt(stall.duration, 1) + ' s at ' + fmt(stall.current, 2) + ' A before, none after.'), r.explanation);
   assert.ok(/^Tried \d+ changes; \d+ passed\. This is the smallest change that works\.$/.test(lines[lines.length - 1]));
 });
@@ -183,7 +184,9 @@ test('a program that needs another command is not fixed, and the message says so
   assert.deepStrictEqual(r.edits, []);
   assert.strictEqual(r.tried, 7);
   assert.ok(r.explanation.startsWith('Tried 7 small changes to distances, turn angles and waits, and none reached the goal.'));
-  assert.ok(/The closest ended \d+\.\d\d m from the goal \(Line 1: forward 400 -> forward \d+\)\./.test(r.explanation), r.explanation);
+  // Final polish item 1: whole centimetres (was: \d+\.\d\d m).
+  assert.ok(/The closest ended \d+ cm from the goal \(Line 1: forward 400 -> forward \d+\)\./.test(r.explanation), r.explanation);
+  assert.ok(!/\d m\b/.test(r.explanation), 'no metres');
   assert.ok(r.explanation.endsWith('The program probably needs a different command, not a different number.'));
 });
 

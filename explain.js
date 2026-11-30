@@ -1,4 +1,4 @@
-﻿(function (root) {
+(function (root) {
   'use strict';
 
   // Builds the "Why did it fail?" explanation from the event log and final state only.
@@ -18,6 +18,8 @@
     return (v < 0 && r !== 0 ? '-' : '') + r.toFixed(digits);
   }
 
+  // Distances in the text are in cm, like the language (events record metres).
+  function cm(metres) { return fmt(num(metres) * 100, 0); }
   var TITLES = {
     stall: 'Stalled against a wall',
     battery_flat: 'Battery ran flat',
@@ -38,8 +40,8 @@
   }
 
   function batteryText(e) {
-    return 'The battery ran flat at ' + fmt(e.t, 1) + ' s after using all ' + fmt(e.charge_used, 2) +
-      ' C of charge. With no power the motors stop.';
+    // User-facing battery figures are percentages; the event keeps charge_used in coulombs.
+    return 'The battery ran flat at ' + fmt(e.t, 1) + ' s after using 100% of its charge. With no power the motors stop.';
   }
 
   function slipText(list, powerHint) {
@@ -53,12 +55,11 @@
   }
 
   function timeoutText(e) {
-    return 'Time ran out at the ' + fmt(e.limit, 0) + ' s limit, ' + fmt(e.distance_to_goal, 2) +
-      ' m from the goal.';
+    return 'Time ran out at the ' + fmt(e.limit, 0) + ' s limit, ' + cm(e.distance_to_goal) + ' cm from the goal.';
   }
 
   function endedText(e) {
-    return 'The program finished ' + fmt(e.distance_to_goal, 2) + ' m short of the goal.';
+    return 'The program finished ' + cm(e.distance_to_goal) + ' cm short of the goal.';
   }
 
   function emptyResult(verdict) {
@@ -125,7 +126,7 @@
     }
   }
 
-  var api = { explain: explain, fmt: fmt, TITLES: TITLES };
+  var api = { explain: explain, fmt: fmt, cm: cm, TITLES: TITLES };
 
   if (typeof module !== 'undefined') module.exports = api;
   else {

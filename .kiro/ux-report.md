@@ -179,3 +179,33 @@ All 13 findings were fixed in one commit, in severity order. Each is checked by 
 | tests/ui.test.js | instruction paragraph just after RESET | guide line with the exact ready text just above the editor; no instruction paragraph | R15.9 one guide line |
 | scripts/e2e-ux.js | instruction text; lock message while running; jump label BUMPERS | guide line texts per state, tab per state, editor read-only with Export enabled while running; "Bumpers 7-9" with tooltips; new checks for tabs, popover, Export enabling, and no page scroll at 1366x768 | R15.6-R15.10 |
 | scripts/e2e-ux.js, e2e-levels.js, e2e-coach.js | read PASS/FAIL from `#status` text | read it from `#status` `data-verdict`; READY checks match the new status line exactly | the status line no longer carries the verdict sentence |
+
+# Final polish run (branch overnight)
+
+## Item 1: units
+
+- User-facing distances are in cm, like the language:
+  - "The program finished 51 cm short of the goal.";
+  - "Time ran out at the 12 s limit, 224 cm from the goal.";
+  - "The closest ended 105 cm from the goal";
+  - generated objectives such as "Follow a winding path of 1400 cm to the goal.";
+  - the TELEMETRY sensor reading.
+- User-facing battery figures are percentages:
+  - "The battery ran flat at 7.1 s after using 100% of its charge.";
+  - the coach's "after using 15% of the battery." and "using 16% of the battery.";
+  - the commands list says "The battery is shown as a percentage of a full charge."
+- Coulombs remain only in the README limitations, the MCP JSON fields (`charge_used_c`, `capacity_c`), the event log and the exported code comments.
+- Speed stays in m/s, because it is a speed, not a distance.
+- A new sweep test checks explanations, coach texts, objectives, hints, starters and generated text for metres and coulombs.
+
+| File | Old assertion | New assertion | Reason |
+|---|---|---|---|
+| tests/explain.test.js | battery-flat text includes "3.00 C" | text equals "The battery ran flat at 7.1 s after using 100% of its charge. With no power the motors stop." and has no C unit | item 1 |
+| tests/explain.test.js | timeout text includes "2.24 m" | text equals "Time ran out at the 12 s limit, 224 cm from the goal." | item 1 |
+| tests/explain.test.js | text equals "...0.62 m short of the goal." | text equals "...62 cm short of the goal." | item 1 |
+| tests/explain.test.js | battery cause includes fmt(charge_used) + " C" | the event's charge_used equals the level capacity, and the text says "after using 100% of its charge" | item 1 |
+| tests/coach.test.js | Before and After lines with "X C" and "X C of 3.00 C (P%)" | the exact Before and After lines with the percentage computed from the same run, plus capacity = 3 | item 1 |
+| tests/coach.test.js | "closest ended \d+.\d\d m" | "closest ended \d+ cm", and no metres anywhere in the message | item 1 |
+| tests/compat.test.js | whole coach result byte-identical to the golden fixture | every field except the explanation still byte-identical. The explanation equals the recorded text after a fixed unit conversion (written out in the test), and the recorded coulomb figure must still equal a fresh run. The fixture is not regenerated. | item 1; the fixture must not be regenerated |
+| tests/objectives.test.js, tests/ux2.test.js | objective length in metres | the same exact sentence with the length in cm | item 1 |
+| tests/ui.test.js | units line names "C (coulombs)" | the exact new units line, and no coulombs on the page outside the export dialog | item 1 |
