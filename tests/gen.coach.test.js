@@ -20,7 +20,10 @@ function breakReference(text) {
   return lines.join('\n');
 }
 
-test('the coach fixes a halved last leg on 10 generated levels, within the cap, in under 15 s', () => {
+test('the coach fixes a halved last leg on 10 generated levels, within the cap, in under 15 s (scaled to machine speed)', (t) => {
+  // Close-out item 2: the 15 s budget scales with measured machine speed, never below 15 s.
+  const budget = require('./perf-budget.js').budgetFor(15000);
+  assert.ok(budget.budgetMs >= 15000);
   const t0 = Date.now();
   const report = [];
   for (const seed of SEEDS) {
@@ -39,5 +42,6 @@ test('the coach fixes a halved last leg on 10 generated levels, within the cap, 
     report.push(seed + ':' + r.tried);
   }
   const ms = Date.now() - t0;
-  assert.ok(ms < 15000, 'coach on 10 generated levels took ' + ms + ' ms (' + report.join(' ') + ')');
+  t.diagnostic(budget.line + '; took ' + ms + ' ms');
+  assert.ok(ms < budget.budgetMs, 'coach on 10 generated levels took ' + ms + ' ms (' + report.join(' ') + '); ' + budget.line);
 });

@@ -319,3 +319,14 @@ All 13 findings were fixed in one commit, in severity order. Each is checked by 
 | File | Old assertion | New assertion | Reason |
 |---|---|---|---|
 | tests/ux2.test.js | `updateExportButton` contains `el.exportBtn.disabled = !ok` and `L.lang.parse(el.code.value).ok` | `updateExportButton` contains `var s = exportState(el.code.value, L.lang);` and `el.exportBtn.disabled = !s.enabled;`, and `exportState` itself is tested against the parser on 13 inputs in tests/spec-audit.test.js | spec audit D3: the helper the task asked for |
+# Final close-out run
+
+## Item 2: time budgets that follow machine speed
+
+| File | Old assertion | New assertion | Reason |
+|---|---|---|---|
+| tests/gen.property.test.js | 150 seeds generate in `< 10000` ms | in `< budget`, where budget = 10000 x max(1, measured workload / 214.4 ms baseline); the test asserts the budget is never below 10000 and prints the ratio | close-out item 2: a slow or battery-powered machine failed a correct program |
+| tests/gen.coach.test.js | the coach on 10 generated levels takes `< 15000` ms | `< budget`, the same rule with 15000 | close-out item 2 |
+| tests/levels.tuning.test.js | the chapter 3 coach takes `< 15000` ms | `< budget`, the same rule with 15000 | close-out item 2 |
+
+- On a machine at least as fast as the baseline the budget is exactly the original, so no test became less strict there. The rule itself is tested in `tests/perf-budget.test.js`.

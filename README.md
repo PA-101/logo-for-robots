@@ -32,7 +32,9 @@ This project revives Logo, the 1960s turtle-programming language, to teach how r
 - Open the live link above, or
 - Double-click `index.html` in a current desktop browser. There is no build step, no server, no install and no network access.
 
-To run the tests, use Node 18 or newer:
+## Tests
+
+To run the tests, use Node 18 or newer (or `npm test`):
 
 ```
 node --test tests/
@@ -52,6 +54,13 @@ That is the full suite (about 25 to 45 s). Run it before every commit and before
 - compatibility (golden runs): `compat.test.js`.
 
 The slow files are left out: the 150-seed generator, objective and starter tests, the coach property and power searches, MCP and level tuning. Saving `levels.js` or `gen.js` also runs the level and generator tests, in about 10 s.
+
+**Time budgets that follow machine speed.** Three tests check speed as well as results: 150 seeds generate in under 10 s, the coach fixes 10 generated levels in under 15 s, and the chapter 3 coach searches finish in under 15 s.
+
+- Before timing, each test times a fixed deterministic workload: 200 runs of level 4's reference program, fastest of 3 (`tests/perf-budget.js`).
+- It compares that time with a baseline recorded in the same file: 214.4 ms, the fastest of 3 measurements on 2026-11-30, on AC power.
+- It scales its budget by the ratio. The budget is never below the original 10 s or 15 s, so a machine at least as fast as the baseline gets exactly the original budget, and only a measurably slower one (on battery, or busy) gets proportionally more.
+- The ratio, the workload time and the budget are printed in the test output, for example `machine-speed ratio 1.49 (workload 320.3 ms vs baseline 214.4 ms, ...); budget 14938 ms (original 10000 ms)`.
 
 ## What is in it
 

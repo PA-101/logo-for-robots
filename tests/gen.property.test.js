@@ -9,13 +9,18 @@ const { runToEnd } = require('../sim.js');
 
 const SEEDS = [];
 for (let s = SEED_MIN; s <= SEED_MAX; s++) SEEDS.push(s);
+// Close-out item 2: the 10 s budget scales with measured machine speed, never below 10 s.
+const { budgetFor } = require('./perf-budget.js');
+const GEN_BUDGET = budgetFor(10000);
 const t0 = Date.now();
 const LEVELS = SEEDS.map((s) => generate(s));
 const GEN_MS = Date.now() - t0;
 
-test('all 150 seeds generate in under 10 s and none uses the fallback level', () => {
+test('all 150 seeds generate in under 10 s (scaled to machine speed) and none uses the fallback level', (t) => {
   assert.strictEqual(LEVELS.length, 150);
-  assert.ok(GEN_MS < 10000, 'took ' + GEN_MS + ' ms');
+  t.diagnostic(GEN_BUDGET.line + '; took ' + GEN_MS + ' ms');
+  assert.ok(GEN_BUDGET.budgetMs >= 10000);
+  assert.ok(GEN_MS < GEN_BUDGET.budgetMs, 'took ' + GEN_MS + ' ms; ' + GEN_BUDGET.line);
   const fallback = LEVELS.filter((d) => d.fallback).map((d) => d.seed);
   assert.deepStrictEqual(fallback, []);
 });

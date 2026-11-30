@@ -240,3 +240,19 @@ Start: `0c0d5a1` on `overnight`, the same as `origin/overnight`, with a clean wo
 - `.kiro/steering/product.md`: a new "Remembering work" paragraph says the app remembers the last level and each level's program in the browser's localStorage (R15.15). There are no accounts and no server, and storage is never required. The out-of-scope list now says "saving to files or a server" instead of "saving".
 - `.kiro/steering/tech.md`: a new platform rule. `ui.js` keeps the last level and the programs in `localStorage` under keys starting with `lfr.`, through `createStore` (try/catch on every access). Storage is optional, and logic files never touch it.
 - This settles the open point from the spec audit (B1). Full suite: 378 of 378, 31.7 s.
+- Item 1 commit: `79dd3f6` (378 tests). Pushed.
+
+## Item 2: machine-independent performance tests
+
+- New helper `tests/perf-budget.js`.
+  - Workload: 200 runs of level 4's reference program, timed as the fastest of 3 rounds.
+  - Baseline: 214.4 ms. That is the fastest of three measurements in fresh processes on 2026-11-30 on AC power (274.7, 274.6 and 214.4 ms; Intel Core Ultra 7 255H, Node v26.13.1).
+  - Rule: budget = original x max(1, measured / baseline), so it is never below 10 s or 15 s. Each test prints the ratio with `t.diagnostic`.
+- Changed tests (logged in `.kiro/ux-report.md`): "150 seeds in 10 s", "the coach on 10 generated levels in 15 s" and "the chapter 3 coach in 15 s". New file `tests/perf-budget.test.js` tests the rule. The README has a new "Tests" heading with the explanation.
+- Calibration check:
+  - With the first 9 ms workload, the generation-to-workload ratio swung between 20 and 47 within one process. That was too noisy, so I made the workload about 20 times longer.
+  - In fresh processes the ratio stayed between 19 and 27.5.
+  - Inside the parallel suite the measured ratio is 1.4 to 1.8, because other test files use the CPU at the same time, and budgets scale with that. The tested work took 3.3 to 5.8 s against budgets of 15 to 27 s.
+  - Calibration was stable enough, so the fallback (moving the tests to `tests/perf/`) was not needed.
+- Full suite: 380 of 380 in two runs.
+- **Looks wrong:** this machine's speed varies a lot even on AC. 150 seeds took 4.2 s earlier on 2026-11-29 and 7.4 s at the start of this run. That is why the baseline (214.4 ms) is slower than one earlier sample (187.6 ms). On a faster moment the ratio drops below 1 and the original budget applies.

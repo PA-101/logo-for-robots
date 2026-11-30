@@ -81,7 +81,10 @@ test('chapter 3: references use until-bump, and a fixed-distance program from la
   }
 });
 
-test('coach timing on chapter 3 stays under 15 s, so it keeps searching multi-layout levels', () => {
+test('coach timing on chapter 3 stays under 15 s (scaled to machine speed), so it keeps searching multi-layout levels', (t) => {
+  // Close-out item 2: the 15 s budget scales with measured machine speed, never below 15 s.
+  const budget = require('./perf-budget.js').budgetFor(15000);
+  assert.ok(budget.budgetMs >= 15000);
   const programs = {
     7: ['forward 150\nright 90\nforward 50', 'until-bump\nback 15\nright 90'],
     8: ['forward 200\nright 90\nforward 100\nleft 90\nforward 50', 'until-bump\nback 15\nright 90\nuntil-bump\nback 15\nleft 90'],
@@ -96,6 +99,7 @@ test('coach timing on chapter 3 stays under 15 s, so it keeps searching multi-la
     }
   }
   const ms = Date.now() - t0;
-  assert.ok(ms < 15000, 'coach on chapter 3 took ' + ms + ' ms');
+  t.diagnostic(budget.line + '; took ' + ms + ' ms');
+  assert.ok(ms < budget.budgetMs, 'coach on chapter 3 took ' + ms + ' ms; ' + budget.line);
   assert.strictEqual(LIMITS.MULTI_LAYOUT, 'search', 'decision recorded in design.md section 10');
 });
