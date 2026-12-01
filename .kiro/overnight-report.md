@@ -283,3 +283,10 @@ Start: `0c0d5a1` on `overnight`, the same as `origin/overnight`, with a clean wo
   3. My first coach step used a level 7 program the coach cannot fix ("NO FIX FOUND", as `e2e-coach.js` also expects), so it now uses level 1's starter.
 - At 1366x768 the extra button moves SPEED to its own line, and the page still does not scroll.
 - Full suite: 383 of 383.
+- Item 3 commit: `8c60fa9` (383 tests). Pushed.
+
+## Item 4: UX process doc
+
+- New file `docs/ux-process.md`. It covers the first visual audit (91 of 98 states with issues, then 0), the 13-finding walkthrough, the UX redesign steps (audit 99 of 112, then 0), the `ux-reviewer` run with all 15 findings and which later polish commits fixed 8 of them, the 9 polish items (audit 105 of 112 false alarms, then 0), the spec auditor, the soak test and the later audits.
+- It keeps bugs found by tests separate from problems found by scripts, screenshots and agents, points to `.kiro/ux-report.md` for the replaced assertions, and gives no hook-run counts.
+- Full suite: 383 of 383.
