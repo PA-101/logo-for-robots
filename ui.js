@@ -670,6 +670,9 @@
 
   // A picker label with its progress mark: '1. First Steps' or '1. First Steps \u2713 passed'.
   function progressLabel(label, passed) { return String(label) + (passed ? ' \u2713 passed' : ''); }
+  // The closed level picker is as wide as its selected label (monospace, so 1ch per character), plus
+  // room for padding, borders and the arrow, so a "\u2713 passed" mark is never clipped.
+  function pickerWidth(label) { return 'calc(' + String(label).length + 'ch + 34px)'; }
 
   // What the seed field means, and a message when the typed value had to be changed.
   function seedInput(raw) {
@@ -753,6 +756,7 @@
     coachProgressView: coachProgressView,
     parsePassed: parsePassed,
     progressLabel: progressLabel,
+    pickerWidth: pickerWidth,
     nextLevelKey: nextLevelKey,
     nextLevelLabel: nextLevelLabel,
     recordStep: recordStep,
@@ -975,6 +979,8 @@
     });
     var sp = $('seed-passed');
     if (sp) sp.textContent = app.level && app.level.chapter === 'challenge' && passed.indexOf('c' + app.level.seed) >= 0 ? '\u2713 passed' : '';
+    var sel = el.level.options[el.level.selectedIndex];
+    if (sel) el.level.style.width = pickerWidth(sel.textContent);
   }
 
   // Highlights the jump-to button for the current chapter or challenge seed.

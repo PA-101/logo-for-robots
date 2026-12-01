@@ -71,6 +71,16 @@ async function main() {
 
     check('no page errors', p.errors.length === 0, p.errors.join(' | '));
   } finally { p.close(); }
+  // D10: when the browser goes away, a pending DevTools call rejects. Before the fix it stayed
+  // pending, so a crashed browser let a script end with exit code 0 and no summary line.
+  const q = await launch({ width: 800, height: 600, hash: 'skipboot' });
+  const pending = q.js('new Promise(() => {})');
+  setTimeout(() => q.close(), 300);
+  const outcome = await Promise.race([
+    pending.then(() => 'resolved', (e) => 'rejected: ' + e.message),
+    new Promise((r) => setTimeout(() => r('still pending after 15 s'), 15000))
+  ]);
+  check('D10: a DevTools call rejects when the browser goes away', /^rejected/.test(outcome), outcome);
   for (const r of results) console.log((r.ok ? 'ok   ' : 'FAIL ') + r.name + (r.ok || !r.detail ? '' : '  -> ' + r.detail));
   const failed = results.filter((r) => !r.ok).length;
   console.log(results.length - failed + ' of ' + results.length + ' checks passed');

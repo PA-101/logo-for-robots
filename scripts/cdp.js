@@ -1,4 +1,4 @@
-﻿'use strict';
+'use strict';
 // Developer helper: start a local headless Chrome (or Edge), open index.html, and drive it with
 // the DevTools protocol. Talks only to the browser it starts on 127.0.0.1. Not part of the app.
 const { spawn } = require('node:child_process');
@@ -52,17 +52,23 @@ async function launch(opts) {
   const errors = [];
   ws.addEventListener('message', (m) => {
     const msg = JSON.parse(m.data);
-    if (msg.id && pending.has(msg.id)) { pending.get(msg.id)(msg); pending.delete(msg.id); }
+    if (msg.id && pending.has(msg.id)) { pending.get(msg.id).resolve(msg); pending.delete(msg.id); }
     if (msg.method === 'Runtime.exceptionThrown') errors.push(msg.params.exceptionDetails.exception ? msg.params.exceptionDetails.exception.description : msg.params.exceptionDetails.text);
     if (msg.method === 'Runtime.consoleAPICalled' && (msg.params.type === 'error' || msg.params.type === 'warning')) {
       errors.push(msg.params.type + ': ' + msg.params.args.map((a) => a.value || a.description).join(' '));
     }
     if (msg.method === 'Log.entryAdded' && msg.params.entry.level === 'error') errors.push('log: ' + msg.params.entry.text);
   });
-  const send = (method, params) => new Promise((resolve) => {
+  // A call whose reply never comes must fail the script, not hang it or let Node exit 0 with the call
+  // still pending (D10): reject every pending call when the socket closes, and any call after 5 minutes.
+  const failAll = (why) => { for (const [n, p] of pending) { pending.delete(n); p.reject(new Error(why)); } };
+  ws.addEventListener('close', () => failAll('DevTools connection closed (the browser went away)'));
+  ws.addEventListener('error', () => failAll('DevTools connection error'));
+  const send = (method, params) => new Promise((resolve, reject) => {
     const n = ++id;
-    pending.set(n, resolve);
-    ws.send(JSON.stringify({ id: n, method, params: params || {} }));
+    const timer = setTimeout(() => { if (pending.delete(n)) reject(new Error('DevTools: no reply to ' + method + ' in 300 s')); }, 300000);
+    pending.set(n, { resolve: (m) => { clearTimeout(timer); resolve(m); }, reject: (e) => { clearTimeout(timer); reject(e); } });
+    try { ws.send(JSON.stringify({ id: n, method, params: params || {} })); } catch (e) { pending.get(n).reject(e); pending.delete(n); }
   });
   const js = async (expr) => {
     const r = await send('Runtime.evaluate', { expression: expr, returnByValue: true, awaitPromise: true });

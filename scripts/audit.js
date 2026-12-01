@@ -8,6 +8,8 @@ const path = require('node:path');
 const os = require('node:os');
 const fs = require('node:fs');
 const { launch } = require('./cdp');
+// The pass state runs level 1's reference program (the starter has a small bug and fails).
+const { getLevel } = require('../levels.js');
 
 const OUT = process.argv[2] || path.join(os.tmpdir(), 'lfr-audit');
 const QUICK = process.argv.includes('--quick');
@@ -24,17 +26,17 @@ const STATES = [
   { name: 'boot', hash: '', wait: 500, skipChecks: true },
   { name: 'ready', hash: 'skipboot' },
   { name: 'running', hash: 'skipboot&level=4', act: "document.querySelector('[data-speed=\"1\"]').click(); const c=document.getElementById('code'); c.value=LFR.levels.getLevel(4).reference; c.dispatchEvent(new Event('input')); document.getElementById('run').click();", wait: 2500 },
-  { name: 'pass', hash: 'autorun&level=1&t=30' },
-  { name: 'fail-stall', hash: 'autorun&level=1&t=30&code=' + enc('forward 400') },
-  { name: 'fail-slip', hash: 'autorun&level=4&t=60&code=' + enc('forward 450\nright 90\nforward 100\nright 90\nforward 450') },
-  { name: 'fail-timeout', hash: 'autorun&level=1&t=30&code=' + enc('wait 30') },
-  { name: 'fail-short', hash: 'autorun&level=1&t=30&code=' + enc('forward 50') },
-  { name: 'fail-layout', hash: 'autorun&level=7&t=30&code=' + enc('forward 150\nright 90\nforward 50') },
+  { name: 'pass', hash: 'autorun&level=1&t=30&code=' + enc(getLevel(1).reference), verdict: 'PASS' },
+  { name: 'fail-stall', hash: 'autorun&level=1&t=30&code=' + enc('forward 400'), verdict: 'FAIL' },
+  { name: 'fail-slip', hash: 'autorun&level=4&t=60&code=' + enc('forward 450\nright 90\nforward 100\nright 90\nforward 450'), verdict: 'FAIL' },
+  { name: 'fail-timeout', hash: 'autorun&level=1&t=30&code=' + enc('wait 30'), verdict: 'FAIL' },
+  { name: 'fail-short', hash: 'autorun&level=1&t=30&code=' + enc('forward 50'), verdict: 'FAIL' },
+  { name: 'fail-layout', hash: 'autorun&level=7&t=30&code=' + enc('forward 150\nright 90\nforward 50'), verdict: 'FAIL' },
   { name: 'coach', hash: 'autorun&level=1&t=30&code=' + enc('forward 200\nright 90\nforward 50'), act: "document.querySelector('#coach button').click();", until: "!!document.querySelector('.coach-head')" },
   { name: 'export', hash: 'skipboot', act: "document.getElementById('export').click();", wait: 300 },
   { name: 'challenge', hash: 'skipboot&level=c150', act: "document.getElementById('hint-box').open = true;", wait: 200 },
   { name: 'commands-open', hash: 'skipboot', act: "document.getElementById('commands-btn').click();", wait: 200 },
-  { name: 'marker', hash: 'autorun&level=1&t=30&code=' + enc('forward 400'), act: "document.querySelector('#why .cause').click();", wait: 300 },
+  { name: 'marker', hash: 'autorun&level=1&t=30&code=' + enc('forward 400'), verdict: 'FAIL', act: "document.querySelector('#why .cause').click();", wait: 300 },
   { name: 'bumper-ready', hash: 'skipboot&level=8' },
   { name: 'long-program', hash: 'skipboot&code=' + enc(LONG) }
 ];
@@ -56,6 +58,18 @@ const CHECKS = `(() => {
     if (!vis(el) || scrollers.has(el.id) || el.tagName === 'CANVAS' || el.tagName === 'OPTION' || el.tagName === 'SELECT') return;
     const s = getComputedStyle(el);
     if (el.scrollWidth > el.clientWidth + 2 && s.overflowX !== 'auto' && s.overflowX !== 'scroll' && el.clientWidth > 0) issues.push('text overflows ' + name(el) + ' (' + el.scrollWidth + ' > ' + el.clientWidth + ')');
+  });
+  // A closed <select> clips its selected label without scrolling, so measure the label against the box
+  // (minus padding, borders and about 24 px for the arrow).
+  const ctx = document.createElement('canvas').getContext('2d');
+  document.querySelectorAll('select').forEach((el) => {
+    if (!vis(el) || el.selectedIndex < 0) return;
+    const s = getComputedStyle(el);
+    ctx.font = s.fontWeight + ' ' + s.fontSize + ' ' + s.fontFamily;
+    const text = el.options[el.selectedIndex].textContent;
+    const room = el.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight) - 24;
+    const need = ctx.measureText(text).width + (parseFloat(s.letterSpacing) || 0) * text.length;
+    if (need > room + 1) issues.push('select label clipped ' + name(el) + ' "' + text + '" (' + Math.round(need) + ' > ' + Math.round(room) + ' px)');
   });
   // elements outside their panel
   document.querySelectorAll('.panel').forEach((p) => {
@@ -125,6 +139,11 @@ async function main() {
         await page.sleep(st.wait || 250);
         await page.shot(path.join(OUT, tag, st.name + '.png'));
         const issues = st.skipChecks ? [] : await page.js(CHECKS);
+        // A run state must show the verdict it is named for (the pass state once showed the failing starter).
+        if (st.verdict) {
+          const v = await page.js("document.getElementById('status').getAttribute('data-verdict') || ''");
+          if (v.indexOf(st.verdict + ':') !== 0) issues.push('expected a ' + st.verdict + ' verdict, got "' + v + '"');
+        }
         const errs = page.errors.slice();
         if (issues.length || errs.length) report[tag + ' ' + st.name] = issues.concat(errs.map((e) => 'console: ' + e));
       }

@@ -1,4 +1,4 @@
-﻿'use strict';
+'use strict';
 // Final polish run: pure helpers for the Part B enhancements.
 const test = require('node:test');
 const assert = require('node:assert');
@@ -72,4 +72,10 @@ test('B4 coachProgressView: a determinate bar of changes tried out of the cap', 
   const v = ux.coachProgressView(s.progress);
   assert.strictEqual(v.max, coachMod.LIMITS.CANDIDATE_CAP);
   assert.ok(v.value >= 1 && v.value <= v.max);
+});
+test('D8 pickerWidth: the closed level picker is wide enough for its longest passed label', () => {
+  const longest = ux.progressLabel('5. ' + levels.getLevel(5).title, true);
+  assert.strictEqual(longest, '5. Frozen Switchback \u2713 passed');
+  assert.strictEqual(ux.pickerWidth(longest), 'calc(' + longest.length + 'ch + 34px)');
+  assert.strictEqual(ux.pickerWidth('Challenge 1-150'), 'calc(15ch + 34px)');
 });
