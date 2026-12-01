@@ -37,3 +37,12 @@ test('telemetryDetail shows speed, current, sensor in cm, power and the bumper (
   for (let i = 0; i < 30; i++) sim.step();
   assert.ok(/ power 60%/.test(ux.telemetryDetail(sim.state, fmt)), ux.telemetryDetail(sim.state, fmt));
 });
+
+// Final polish run, defect D1 (.kiro/defect-log.md): the status line updates many times a second
+// during a run, so it must not be a live region; the guide line is the one that announces.
+test('D1: the status line is not an aria-live region; the guide line is', () => {
+  const html = require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'index.html'), 'utf8');
+  const status = /<div id="status"[^>]*>/.exec(html)[0];
+  assert.ok(!/role="(status|log|alert)"/.test(status) && !/aria-live="(polite|assertive)"/.test(status), status);
+  assert.ok(/<p id="guide"[^>]*role="status" aria-live="polite"/.test(html));
+});
