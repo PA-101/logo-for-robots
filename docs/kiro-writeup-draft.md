@@ -24,7 +24,7 @@ Two read-only custom agents in `.kiro/agents/`. Both use `tools: ["read"]`, `inc
 
 ## Agent hooks
 
-- `.kiro/hooks/run-tests-on-save.json` (`e6a4034`) runs tests when a `.js` file is saved. It ran the whole suite at first. When the suite reached about 45 s, it was changed to a fast subset (`04a6baf`): 19 files, now SUBSET of the 391 tests, about 3 s. `tests/hooks.test.js` pins the list, and the README documents it. The full suite still runs before every commit.
+- `.kiro/hooks/run-tests-on-save.json` (`e6a4034`) runs tests when a `.js` file is saved. It ran the whole suite at first. When the suite reached about 45 s, it was changed to a fast subset (`04a6baf`): 19 files, now 282 of the 391 tests, about 3 s on AC power and about 6 s on battery. `tests/hooks.test.js` pins the list, and the README documents it. The full suite still runs before every commit.
 - `.kiro/hooks/run-level-tests-on-save.json` (`6ea15b1`) runs the level and generator tests when `levels.js` or `gen.js` is saved.
 - The IDE chat shows 'N hooks triggered' on agent edits; screenshots are in docs/screenshots/hooks/. [YOU: add the screenshots and, if you want, describe what you saw.]
 

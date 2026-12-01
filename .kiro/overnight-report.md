@@ -362,3 +362,9 @@ Every suspect is in `.kiro/defect-log.md`. Each fix was reproduced first by a fa
 ## Part D: content
 
 `docs/devpost-final.md`: the fact-check table, the final texts and the `[YOU:]` list. One claim in the request did not hold: there is no "0.0001 sensitivity test". The compatibility test compares byte for byte.
+
+## FINISH
+
+- Tag `submission-candidate` moved to the commit "Add final Devpost content" (local tag only).
+- `git push origin overnight` after Part C and D was blocked by a Kiro permission rule. `origin/overnight` is still at `fafe717` (B5), and the D8 to D10 fixes, the docs and `docs/devpost-final.md` are local only. Push them yourself.
+
