@@ -87,7 +87,7 @@ Three zones, so there is little on screen at once:
 
 - **Left:** one guide line that says what to do next, the editor, RUN, **Run instantly** (Shift+Enter: the same deterministic run, taken straight to its end, with the same arena, trail, graph and DIAGNOSIS as a live run), RESET and the speed buttons. Under them, COMMANDS opens a list of every command with an example, and Export code opens the export window. Export is available whenever the program has no errors.
 - **Center:** one header bar with the level picker (and, in Challenge mode, the seed with PREV and NEXT), then the title, objective and hint, the arena, and one status line: time, a state word (READY, RUNNING, SLIPPING, STALLED, GOAL, OUT OF BATTERY, TIMEOUT, STOPPED) and `slips so far`.
-- **Right:** two tabs. TELEMETRY is shown while the robot runs and after a pass. DIAGNOSIS is shown after a failure, and before the first run it lists the three steps.
+- **Right:** two tabs. TELEMETRY is shown while the robot runs. DIAGNOSIS is shown when a run ends: WHY DID IT FAIL? after a failure, and the RESULT banner with a **Next level** button after a pass. Before the first run it says "No run yet.".
 
 At 1366x768 everything fits without scrolling the page; the right panel scrolls inside itself if a diagnosis is long.
 
@@ -110,7 +110,7 @@ At 1366x768 everything fits without scrolling the page; the right panel scrolls 
 ## After a run
 
 - **TELEMETRY tab:** a live graph of speed, motor current and battery level, and the battery gauge.
-- **DIAGNOSIS tab:** on a pass, a one-line RESULT banner. On a failure, "WHY DID IT FAIL?" lists the causes found in the run's event log, earliest first, with real numbers. For example: "The robot stalled against a wall for 3.5 s, drawing 0.72 A." Click a cause to ring the robot's position at that moment on the map; the legend names the cause and time. A slip cause also shows two bars, the force the wheels asked for and the grip limit, with the numbers. On bumper levels, chips show A PASS, B FAIL, C FAIL, and clicking one replays that layout.
+- **DIAGNOSIS tab:** on a pass, a one-line RESULT banner and a Next level button (levels 1 to 9 in order, then Challenge 1, then the next seed; none after seed 150). On a failure, "WHY DID IT FAIL?" lists the causes found in the run's event log, earliest first, with real numbers. For example: "The robot stalled against a wall for 3.5 s, drawing 0.72 A." Click a cause to ring the robot's position at that moment on the map; the legend names the cause and time. A slip cause also shows two bars, the force the wheels asked for and the grip limit, with the numbers. On bumper levels, chips show A PASS, B FAIL, C FAIL, and clicking one replays that layout.
 - **Auto-Fix Coach:** SUGGEST A FIX tries small changes to the numbers in your program (distances, turn angles, waits, power) and simulates each one. It shows the smallest change that passes as a side-by-side diff, with a before and after explanation in numbers, and draws the fixed program's path as a dashed `suggested path` in the arena. APPLY FIX puts it in the editor. If nothing passes, it says so and names the closest attempt. When wheel slip caused the failure on an icy level, it tries power changes first.
 - **Apply and undo:** APPLY FIX clears the old result, puts the fix in the editor, and offers UNDO to bring back your previous program.
 - **Export:** Export code turns the program into code for a two-wheeled robot whose two motors run through a motor-driver board. Pick the language in the dialog, then press COPY:

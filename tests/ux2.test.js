@@ -226,7 +226,9 @@ test('guideText: the four guide lines, and the ready text for anything else', ()
 
 test('tabForState: TELEMETRY while running and on pass, DIAGNOSIS on fail, unchanged before a run', () => {
   assert.strictEqual(ux.tabForState('running', 'diagnosis'), 'telemetry');
-  assert.strictEqual(ux.tabForState('pass', 'diagnosis'), 'telemetry');
+  // Final polish B2: on a pass the RESULT banner (with Next level) is shown, so DIAGNOSIS (was TELEMETRY).
+  assert.strictEqual(ux.tabForState('pass', 'diagnosis'), 'diagnosis');
+  assert.strictEqual(ux.tabForState('pass', 'telemetry'), 'diagnosis');
   assert.strictEqual(ux.tabForState('fail', 'telemetry'), 'diagnosis');
   assert.strictEqual(ux.tabForState('ready', 'telemetry'), 'telemetry');
   assert.strictEqual(ux.tabForState('ready', 'diagnosis'), 'diagnosis');

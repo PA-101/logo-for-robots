@@ -340,3 +340,11 @@ All 13 findings were fixed in one commit, in severity order. Each is checked by 
 | tests/demo.test.js | first caption "A program with a small bug", last "Fixed. Now try the ice levels.", every caption at most 60 characters | first caption exactly "Starter with a small bug. Goal: " plus that level's objective; last exactly "Fixed. Try the next level."; every caption one line and different; a run shown at once has exactly the `runInstant` caption | B1 asks for the goal caption and the new last caption; the goal can be longer than 60 characters |
 | tests/demo.test.js | level 1 only: the starter fails, the coach fixes it, the fix passes; estimate under 35 s | for all 19 cases: the starter fails, the coach fixes it, the fix and the fallback reference pass every layout; estimate at most `TOUR_TARGET_MS` (40 s) and over 15 s | B1: about 40 s on any level |
 | scripts/e2e-demo.js | one tour on level 1; cancelling and interference checked on level 4 | four tours (level 1, ice level 4, bumper level 7, seed 75), each checking that the level never changes while it plays; cancel at three moments; interference; disabled during a coach search | B1 |
+## B2: Next level
+
+- Design decision: the Next level button is in the RESULT panel, which is in the DIAGNOSIS tab. After a pass the app used to select TELEMETRY (R15.8), which hid the button, so after a pass it now selects DIAGNOSIS. TELEMETRY stays one click away. R15.8, design section 16 and the README are updated.
+
+| File | Old assertion | New assertion | Reason |
+|---|---|---|---|
+| tests/ux2.test.js | `tabForState('pass', 'diagnosis') === 'telemetry'` | `tabForState('pass', 'diagnosis') === 'diagnosis'` and `tabForState('pass', 'telemetry') === 'diagnosis'` | B2: the Next level button must be visible after a pass |
+| scripts/e2e-ux.js | after a pass the TELEMETRY tab is selected | after a pass DIAGNOSIS is selected, the panel heading is RESULT, and the Next level button exists; the guide text is unchanged | B2 |

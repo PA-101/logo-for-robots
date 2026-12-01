@@ -416,4 +416,4 @@ option { color: var(--fg); }
 .demo-btn.stop { border-color: var(--warn); color: var(--warn); }
 .guide.tour { color: var(--warn); text-shadow: none; }
 .guide.tour::before { content: "DEMO "; font-weight: bold; }
-[inert] { opacity: 0.92; }
+[inert] { opacity: 0.92; }.why .next-level { margin-top: 10px; }

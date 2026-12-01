@@ -71,12 +71,12 @@ async function main() {
     await p.js(type('forward 50'));
     const expOk = await p.js("document.getElementById('export').disabled");
     check('Export code: disabled while the program has an error, enabled when it parses', expBad === true && expOk === false, expBad + ' ' + expOk);
-    // A pass: TELEMETRY and the pass guide line
+    // A pass: DIAGNOSIS with the RESULT banner and Next level (final polish B2), and the pass guide line
     await p.js(type('forward 200\nright 90\nforward 100'));
     await p.js("document.querySelector('[data-speed=\"4\"]').click(); document.getElementById('run').click()");
     await p.waitFor(done, 30000);
-    const pass = await p.js(`({ guide: document.getElementById('guide').textContent, tab: ${tabNow} })`);
-    check('after a pass: TELEMETRY is selected and the guide suggests the next step', pass.guide === 'Passed. Try the next level or export the code' && pass.tab === 'tab-telemetry T', JSON.stringify(pass));
+    const pass = await p.js(`({ guide: document.getElementById('guide').textContent, tab: ${tabNow}, head: document.getElementById('result-head').textContent, next: !!document.getElementById('next-level') })`);
+    check('after a pass: DIAGNOSIS shows the RESULT banner with Next level, and the guide suggests the next step', pass.guide === 'Passed. Try the next level or export the code' && pass.tab === 'tab-diagnosis D' && pass.head === 'RESULT' && pass.next, JSON.stringify(pass));
     await shot('pass');
     await p.js("document.querySelector('[data-speed=\"1\"]').click()");
 

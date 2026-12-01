@@ -445,11 +445,12 @@
     };
   }
 
-  // Which right-hand tab to show (R15.8): TELEMETRY while running and on a pass, DIAGNOSIS on a
-  // failure, and before a run whatever tab is already selected (DIAGNOSIS at first).
+  // Which right-hand tab to show (R15.8): TELEMETRY while running; DIAGNOSIS when a run ends, which
+  // shows WHY DID IT FAIL? on a failure and the RESULT banner with Next level on a pass (final polish
+  // B2: the Next level button must be visible after a pass); before a run whatever tab is selected.
   function tabForState(phase, current) {
-    if (phase === 'running' || phase === 'pass') return 'telemetry';
-    if (phase === 'fail') return 'diagnosis';
+    if (phase === 'running') return 'telemetry';
+    if (phase === 'fail' || phase === 'pass') return 'diagnosis';
     return current === 'telemetry' ? 'telemetry' : 'diagnosis';
   }
 
@@ -513,6 +514,27 @@
     var power = typeof st.power === 'number' && isFinite(st.power) ? st.power : 1;
     return 'speed ' + f(Math.abs(num(st.v)), 2) + ' m/s   current ' + f(num(st.current), 2) + ' A\n' +
       'sensor ' + f(num(st.sensor) * 100, 0) + ' cm   power ' + f(power * 100, 0) + '%' + (st.bumper ? '   BUMPER PRESSED' : '');
+  }
+
+  // The level after this one (final polish B2): levels 1 to 9 in order, then Challenge seed 1; on a
+  // challenge seed the next seed; null after seed 150 (the last level, so no button).
+  function nextLevelKey(level) {
+    if (!level) return null;
+    if (level.chapter === 'challenge') {
+      var s = Number(level.seed);
+      return isFinite(s) && s >= 1 && s < 150 ? { kind: 'challenge', seed: Math.floor(s) + 1 } : null;
+    }
+    var id = Number(level.id);
+    if (!isFinite(id) || id < 1) return null;
+    return id < 9 ? { kind: 'level', id: id + 1 } : { kind: 'challenge', seed: 1 };
+  }
+  // The button text for a next-level key, for example 'Next level: Level 2: Staircase'.
+  function nextLevelLabel(key, levelsApi) {
+    if (!key) return '';
+    if (key.kind === 'challenge') return 'Next level: Challenge ' + key.seed;
+    var lv = levelsApi || starterMods().levels;
+    var def = lv.getLevel(key.id);
+    return 'Next level: Level ' + key.id + (def && def.name ? ': ' + def.name : '');
   }
 
   // Legend word for the level's slippery floor: 'ice' (grip below 0.2), 'slick floor', or null
@@ -694,6 +716,8 @@
     levelKeyString: levelKeyString,
     statusStrip: statusStrip,
     floorLegend: floorLegend,
+    nextLevelKey: nextLevelKey,
+    nextLevelLabel: nextLevelLabel,
     recordStep: recordStep,
     recordRun: recordRun,
     runSummary: runSummary,
@@ -1561,6 +1585,23 @@
       // Multi-layout pass: "PASS on all 3 layouts. Slowest: ..." (the chips say which one is shown).
       line.textContent = app.combined && app.combined.multi && app.verdictLine ? app.verdictLine.text : view.line;
       box.appendChild(line);
+      // Next level (B2): a normal button, so Tab and Enter reach it; after it loads the next level,
+      // focus goes to the editor, where the next thing to do is.
+      var next = nextLevelKey(app.level);
+      if (next) {
+        var nb = document.createElement('button');
+        nb.type = 'button';
+        nb.id = 'next-level';
+        nb.className = 'btn primary next-level';
+        nb.textContent = nextLevelLabel(next, L.levels);
+        nb.title = 'Load the next level';
+        nb.addEventListener('click', function () {
+          if (app.running || coachBusy() || app.tour) return;
+          loadLevel(next);
+          el.code.focus();
+        });
+        box.appendChild(nb);
+      }
     } else if (view.causes.length) {
       var ol = document.createElement('ol');
       if (view.causes.length === 1) ol.className = 'single';   // one cause: no number, no tag

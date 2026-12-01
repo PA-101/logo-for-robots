@@ -499,7 +499,7 @@ The slip count is the number of `slip` events so far. The detail line (speed, cu
 - Comments: `; starter: has a small bug`, then the title and `Goal: <objective>` wrapped by `wrapComment` into lines of at most 36 characters.
 - A program the user already edited for the level is shown instead (R15.15). The jump-to buttons use `shortcutList`'s own starters.
 
-**Tabs.** Two buttons with `role="tab"` and `aria-selected`, and panels with `role="tabpanel"`. A pure helper `tabForState(state)` returns `'telemetry'` for running or pass, `'diagnosis'` for fail, and keeps the current tab before a run. The arrow keys move between tabs.
+**Tabs.** Two buttons with `role="tab"` and `aria-selected`, and panels with `role="tabpanel"`. A pure helper `tabForState(state)` returns `'telemetry'` while running, `'diagnosis'` for fail or pass (the RESULT banner and Next level, `nextLevelKey`), and keeps the current tab before a run. The arrow keys move between tabs.
 
 **Guide line:** a pure helper `guideText(phase)` with the texts in R15.9: `ready`, `running`, `fail`, `pass`, `fix` (a suggested fix is shown) and `applied` (after APPLY FIX, until the next run). Before the first run DIAGNOSIS shows only "No run yet.". During Watch demo the guide line shows the tour caption (section 18).
 
