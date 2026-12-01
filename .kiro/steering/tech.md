@@ -3,7 +3,7 @@
 ## Platform
 - Static browser app: plain HTML, CSS and JavaScript.
 - No build step, no bundler, no transpiler, no backend, no network calls.
-- Browser storage: `ui.js` keeps the last level and each level's program in `localStorage` (keys starting `lfr.`), through `createStore`, which wraps every access in try/catch. Storage is optional: no accounts, no server, and the app must work when `localStorage` is missing, blocked or full. Logic files never touch storage.
+- Browser storage: `ui.js` keeps the last level, each level's program and the passed levels in `localStorage` (keys starting `lfr.`), through `createStore`, which wraps every access in try/catch. Storage is optional: no accounts, no server, and the app must work when `localStorage` is missing, blocked or full. Logic files never touch storage.
 - No external audio or image files. Draw everything on canvas or with CSS.
 - Must work by double-clicking `index.html` (the `file://` protocol). Use plain `<script src="...">` tags in a fixed order. Do not use ES modules (`type="module"`, `import`, `export`), `fetch` of local files, or anything that needs a server.
 - No runtime dependencies. Tests use only Node's built-in `node:test` and `node:assert`.

@@ -27,7 +27,7 @@ In scope:
 - Export of a program to plain microcontroller C++ (uncalibrated timing, no brand names).
 - Developer tooling that is not shipped: an MCP server in `tools/sim-mcp/` and Kiro hooks.
 
-Remembering work: the app remembers the last level used and each level's program in the browser's localStorage (R15.15). There are no accounts and no server, and storage is never required: if it is missing or blocked, the app still works and simply forgets on reload.
+Remembering work: the app remembers the last level used, each level's program and which levels were passed in the browser's localStorage (R15.15). There are no accounts and no server, and storage is never required: if it is missing or blocked, the app still works and simply forgets on reload.
 
 Out of scope: sound, 3D graphics, accounts, saving to files or a server, mobile layout, AI models, multiplayer. Do not add them.
 

@@ -330,3 +330,35 @@ Start: `0c0d5a1` on `overnight`, the same as `origin/overnight`, with a clean wo
   2. The goal pulse and the stall blink are animated by the clock, so two screenshots of the same state are never pixel-identical. The Run instantly check pins `Date.now` for that reason.
   3. The `[YOU:]` placeholders in five docs are still yours to fill in.
 - Correction to the browser line above: the first check after commit `2688f0c` found one headless browser still running, with its profile in `.scratch/tmp`. It came from `.scratch/err.js`, a diagnostic script from item 3 whose launch timed out before it could close the browser. I stopped that browser and its child processes. Checked again: 0 headless browsers. The tag was moved to the commit that records this.
+
+# Final polish and content run (branch overnight, 2026-11-30 to 2026-12-01)
+
+Rollback tag `before-final-polish` on `78291ea`. Nothing was committed to `main`. The live site still serves `main` (`78291ea`), so none of this run's features are live until you merge `overnight` into `main`.
+
+## Part A: defect hunt
+
+Every suspect is in `.kiro/defect-log.md`. Each fix was reproduced first by a failing check.
+- Fixed: D1 (`3e46456`), D2 (`388d7e3`), D3 (`c49d160`), D4 (`a672b3e`); D5 and D7 with B1 (`d4d0443`); D6 with B5 (`fafe717`); D8, D9, D10 in Part C (`c202307`).
+- Not defects: N1 to N6. Deferred: L1 (`#level=c2.5` opens level 1), L2 (a huge stored program makes the gutter slow).
+
+## Part B: enhancements
+
+- B1 Watch demo on any level or seed (`d4d0443`): level 1 about 19 s, levels 4 and seed 75 about 28 s; runs over 40 s are shown at once with a caption.
+- B2 Next level button after a pass (`38087df`). The pass state now opens DIAGNOSIS instead of TELEMETRY so the button is visible (logged in `.kiro/ux-report.md`).
+- B3 "✓ passed" marks in the level picker and seed row (`739bae4`).
+- B4 coach progress bar and Cancel (`47c1394`).
+- B5 visual polish and reduced motion everywhere (`fafe717`).
+
+## Part C: verification
+
+- Visual audit at 1280x720, 1366x768 and 1920x1080 at 100, 125 and 150 percent: 0 of 112 states with issues. It now also checks that run states show the expected verdict and that select labels are not clipped. Both new checks found real problems (D8, D9), which were fixed.
+- Browser scripts: e2e-ux 36/36 (1366x768) and 35/35 (1920x1080), e2e-levels and e2e-coach ok, e2e-markers 9/9, e2e-demo 28/28, e2e-instant 12/12, e2e-defects 9/9, e2e-polish 20/20, e2e-soak 55/55.
+- The first soak run stalled at level 4 for 19 minutes, because a DevTools call never got a reply. When its browser was stopped it exited 0 with no summary (D10). After the fix it was rerun on its own: 55/55.
+- Full suite three times, on battery (the laptop was unplugged during Part C): run 1 had 390 of 391 (the 150-seed generation budget, 17227 ms against a scaled 17213 ms; the suite took 82 s instead of the usual 30 to 35 s on AC), and runs 2 and 3 had 391 of 391. The budget was not changed.
+- Save-hook subset: 282 tests, 5.6 to 5.9 s on battery.
+- `node scripts/verify-submission.js`: 11 PASS, 1 WARN (`[YOU:]` placeholders left in docs, expected), 0 FAIL.
+- Processes: no leftover headless browsers or scratch node processes from this run. Two node processes that are not ours were left alone: the OpenAI Codex host daemon (PID 8432) and `node tools/sim-mcp/server.js` (PID 10840, started by Kiro for MCP).
+
+## Part D: content
+
+`docs/devpost-final.md`: the fact-check table, the final texts and the `[YOU:]` list. One claim in the request did not hold: there is no "0.0001 sensitivity test". The compatibility test compares byte for byte.

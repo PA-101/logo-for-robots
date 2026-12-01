@@ -23,13 +23,14 @@ Students learning robot programming who know little or nothing about motors, bat
 - **TELEMETRY:** a live graph of speed, motor current and battery level.
 - **Auto-Fix Coach:** a deterministic search over small numeric edits (distances, turns, waits, power), each one simulated. It shows the smallest change that passes as a diff and as a dashed "suggested path" on the map, then APPLY FIX with UNDO. It is not AI.
 - **Export:** the program as C++ or MicroPython for a real two-wheeled robot, with uncalibrated timing constants taken from the simulator and hardware notes on what to calibrate.
-- **Watch demo:** a 25-second tour of write, run, diagnose and fix.
+- **Watch demo:** a tour of the level you are on (about 20 to 40 s, any level or challenge seed): run, diagnose, fix, run again. Your own program comes back afterwards.
+- **Next level and progress:** after a pass, a Next level button; passed levels and seeds get a "✓ passed" mark, kept in browser storage.
 
 ## How it was built
 
 - Built in Kiro IDE with spec-driven development. Requirements, design and tasks in `.kiro/specs/logo-robots/` came before any code, and every later feature went through the spec first. Steering docs in `.kiro/steering/` set the platform rules: no build step and plain script tags, so it works from `file://` and on GitHub Pages; no DOM in logic files; a deterministic simulation.
 - Plain HTML, CSS and JavaScript with no dependencies.
-- 383 tests with Node's built-in runner, including property-based tests with a seeded generator.
+- 391 tests with Node's built-in runner, including property-based tests with a seeded generator.
 - Headless-browser scripts check the real UI: a 55-check soak run, a visual audit of 112 states, and checks for the coach, the markers and the demo.
 - Two Kiro hooks run tests when files are saved.
 - Two read-only custom agents, a UX reviewer and a spec auditor, reviewed the result.

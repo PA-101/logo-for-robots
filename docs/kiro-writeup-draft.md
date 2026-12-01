@@ -24,7 +24,7 @@ Two read-only custom agents in `.kiro/agents/`. Both use `tools: ["read"]`, `inc
 
 ## Agent hooks
 
-- `.kiro/hooks/run-tests-on-save.json` (`e6a4034`) runs tests when a `.js` file is saved. It ran the whole suite at first. When the suite reached about 45 s, it was changed to a fast subset (`04a6baf`): 19 files, now 282 of the 383 tests, about 3 s. `tests/hooks.test.js` pins the list, and the README documents it. The full suite still runs before every commit.
+- `.kiro/hooks/run-tests-on-save.json` (`e6a4034`) runs tests when a `.js` file is saved. It ran the whole suite at first. When the suite reached about 45 s, it was changed to a fast subset (`04a6baf`): 19 files, now SUBSET of the 391 tests, about 3 s. `tests/hooks.test.js` pins the list, and the README documents it. The full suite still runs before every commit.
 - `.kiro/hooks/run-level-tests-on-save.json` (`6ea15b1`) runs the level and generator tests when `levels.js` or `gen.js` is saved.
 - The IDE chat shows 'N hooks triggered' on agent edits; screenshots are in docs/screenshots/hooks/. [YOU: add the screenshots and, if you want, describe what you saw.]
 
@@ -45,7 +45,7 @@ Two read-only custom agents in `.kiro/agents/`. Both use `tools: ["read"]`, `inc
   - 7:1 text contrast;
   - the three-zone layout.
 - The visual audit showed that the steering's own red failed its own 7:1 rule as text, so a text tint was added to the steering palette (`e47db6b`).
-- One open point: `product.md` lists "saving" as out of scope, but the editor remembers each level's program in browser storage. [YOU: decide whether to reword the steering line.]
+- `product.md` and `tech.md` now describe the browser storage (the last level, each level's program, passed levels) and keep "saving to files or a server" out of scope.
 
 ## MCP
 
