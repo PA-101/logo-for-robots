@@ -17,7 +17,7 @@ Facts for a write-up about how Kiro was used on Logo for Robots. Only things tha
 
 ## Hooks
 
-- `.kiro/hooks/run-tests-on-save.json` (`e6a4034`) runs tests when a `.js` file is saved. It ran the whole suite at first. Once that took about 45 s, it was changed to a fast subset that runs in about 3 s (281 of 363 tests; the README lists the files). The full suite is run before each commit.
+- `.kiro/hooks/run-tests-on-save.json` (`e6a4034`) runs tests when a `.js` file is saved. It ran the whole suite at first. Once that took about 45 s, it was changed to a fast subset that runs in about 3 s (281 of 363 tests then, 282 of 383 now; the README lists the files). The full suite is run before each commit.
 - `.kiro/hooks/run-level-tests-on-save.json` (`6ea15b1`) runs the level and generator tests when `levels.js` or `gen.js` is saved. A test checks both files and the matcher.
 - The IDE chat shows 'N hooks triggered' on agent edits; screenshots are in docs/screenshots/hooks/.
 - All test counts in these notes come from explicit `node --test tests/` runs by the agent.
@@ -130,6 +130,6 @@ Both runs worked unattended from a written list, committed after each item only 
 ## The IDE
 
 - The whole build ran in Kiro IDE agent sessions: plans, code, tests, git commits and pushes, headless-Chrome checks (`scripts/cdp.js`, `e2e-levels.js`, `audit.js`), and a g++ compile check of the exported C++.
-- The suite was 312 tests at the end of the main build (`47637fa`; an earlier version of these notes said 308, the count before the last task), 321 after overnight run 1 (`ab51f10`), 339 after run 2 (`c18c101`), 358 after run 3 (`c53d678`), 363 after the final polish (`c37c4f7`) and 372 after the spec-audit tests (`ada0b21`). These counts were rechecked by running each commit's suite in the final run. It took about 15 to 20 s before run 3 and about 45 s after.
+- The suite was 312 tests at the end of the main build (`47637fa`; an earlier version of these notes said 308, the count before the last task), 321 after overnight run 1 (`ab51f10`), 339 after run 2 (`c18c101`), 358 after run 3 (`c53d678`), 363 after the final polish (`c37c4f7`) 372 after the spec-audit tests (`ada0b21`) and 383 after the close-out run (`8600bdc`). These counts were rechecked by running each commit's suite in the final run. It took about 15 to 20 s before run 3 and about 45 s after.
 - MCP registration: the user said they would register the server themselves. A `.kiro/settings/` folder appeared during run 2. The agent never read or changed it. The MCP calls in run 3 went through the tools Kiro offered to the agent.
 - In run 3 a Kiro permission rule blocked `git push`, so the run-3 commits stayed local.

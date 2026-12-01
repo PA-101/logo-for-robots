@@ -22,20 +22,21 @@ Factual material only, taken from the repository (commits, test runs, reports), 
   - spec auditor `ff2ed26`, `ada0b21`, `7ca3034`;
   - soak test `d59d2db`;
   - then the submission docs.
+- 2026-11-30: the close-out run: steering sync `79dd3f6`, machine-speed budgets `42fabb1`, Run instantly `8c60fa9`, UX process doc `8600bdc`; 383 tests.
 
 ## Numbers
 
 - 9 handpicked levels in 3 chapters, plus 150 generated Challenge levels.
 - 10 language commands.
-- About 4,800 lines in the 11 app files: ui.js 1954, coach.js 477, sim.js 450, export.js 324, style.css 388, and the rest. Counted with PowerShell `Measure-Object -Line`, which skips blank lines.
+- About 4,800 lines (4,823) in the 11 app files: ui.js 2004, coach.js 477, sim.js 450, export.js 324, style.css 388, and the rest. Counted with PowerShell `Measure-Object -Line`, which skips blank lines.
 - Tests:
-  - 32 test files and 372 tests (at `ada0b21`), Node's built-in runner, no dependencies;
+  - 35 test files and 383 tests (at `8600bdc`), Node's built-in runner, no dependencies;
   - 4 property-test files;
   - 162 recorded runs and 20 coach results in the golden fixture, which is never regenerated.
 - Browser checks:
   - a 55-check soak run of the real UI, about 11 minutes, no console errors;
   - a visual audit of 16 states in 7 window and zoom configurations (112 states checked);
-  - 11 scripts in `scripts/`.
+  - 13 scripts in `scripts/`.
 - Coach: at most 3000 candidates per search. On level 1 it tried 28 changes and found the fix `forward 50 -> forward 100`.
 - Slowest ice seeds: the references for seeds 144, 123, 142 and 135 run 682, 607, 579 and 513 simulated seconds.
 

@@ -29,7 +29,7 @@ Students learning robot programming who know little or nothing about motors, bat
 
 - Built in Kiro IDE with spec-driven development. Requirements, design and tasks in `.kiro/specs/logo-robots/` came before any code, and every later feature went through the spec first. Steering docs in `.kiro/steering/` set the platform rules: no build step and plain script tags, so it works from `file://` and on GitHub Pages; no DOM in logic files; a deterministic simulation.
 - Plain HTML, CSS and JavaScript with no dependencies.
-- 372 tests with Node's built-in runner, including property-based tests with a seeded generator.
+- 383 tests with Node's built-in runner, including property-based tests with a seeded generator.
 - Headless-browser scripts check the real UI: a 55-check soak run, a visual audit of 112 states, and checks for the coach, the markers and the demo.
 - Two Kiro hooks run tests when files are saved.
 - Two read-only custom agents, a UX reviewer and a spec auditor, reviewed the result.

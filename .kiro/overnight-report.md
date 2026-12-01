@@ -290,3 +290,17 @@ Start: `0c0d5a1` on `overnight`, the same as `origin/overnight`, with a clean wo
 - New file `docs/ux-process.md`. It covers the first visual audit (91 of 98 states with issues, then 0), the 13-finding walkthrough, the UX redesign steps (audit 99 of 112, then 0), the `ux-reviewer` run with all 15 findings and which later polish commits fixed 8 of them, the 9 polish items (audit 105 of 112 false alarms, then 0), the spec auditor, the soak test and the later audits.
 - It keeps bugs found by tests separate from problems found by scripts, screenshots and agents, points to `.kiro/ux-report.md` for the replaced assertions, and gives no hook-run counts.
 - Full suite: 383 of 383.
+
+- Item 4 commit: `8600bdc` (383 tests). Pushed.
+
+## Item 5: doc refresh
+
+- Measured now: 383 tests in 35 test files, 4 property-test files, the fast save-hook subset 282 tests in 2.7 s, 13 scripts in `scripts/`, and 4,823 lines in the 11 app files (`ui.js` 2004). The full suite takes 31.7 to 35 s on AC.
+- Updated:
+  - README: the judge section (a Run instantly line and the test count), the Tests section (the full-suite count and time, the fast-subset count) and the scripts list (`e2e-instant.js`);
+  - `docs/video-script.md`: Run instantly at 0:36, and the closing line;
+  - `docs/kiro-writeup-draft.md` and `docs/kiro-writeup-notes.md`: the fast subset is now 282 of 383, and the 383 total;
+  - `docs/devpost-description-draft.md`: 383;
+  - `docs/blog-notes.md`: 35 files and 383 tests, 13 scripts, the line counts, and a close-out timeline entry.
+- Historical counts at named commits (312, 321, 339, 358, 363, 372) are left as they are, because they were recounted and are correct for those commits.
+- `node scripts/verify-submission.js`: 11 PASS, 1 WARN (`[YOU:]` in five docs), 0 FAIL; suite 383 of 383.
