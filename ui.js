@@ -777,6 +777,8 @@
     el.run.disabled = locked;
     el.runInstant.disabled = locked || !!app.tour;
     el.level.disabled = locked;
+    // The seed controls change level too, so they lock with the picker (defect D3).
+    ['seed', 'seed-prev', 'seed-next'].forEach(function (id) { var n = $(id); if (n) n.disabled = locked; });
   }
 
   // ---- simulation control ----------------------------------------------
@@ -1982,7 +1984,10 @@
       el.level.appendChild(og);
     });
     app.seed = 1;
-    function loadSeed(s) { loadLevel({ kind: 'challenge', seed: L.gen.clampSeed(s) }); }
+    function loadSeed(s) {
+      if (app.running || coachBusy()) return;   // locked like the level picker (defect D3)
+      loadLevel({ kind: 'challenge', seed: L.gen.clampSeed(s) });
+    }
     el.seed.addEventListener('change', function () {
       var si = seedInput(el.seed.value);
       loadSeed(si.seed);
