@@ -330,3 +330,13 @@ All 13 findings were fixed in one commit, in severity order. Each is checked by 
 | tests/levels.tuning.test.js | the chapter 3 coach takes `< 15000` ms | `< budget`, the same rule with 15000 | close-out item 2 |
 
 - On a machine at least as fast as the baseline the budget is exactly the original, so no test became less strict there. The rule itself is tested in `tests/perf-budget.test.js`.
+# Final polish and content run
+
+## B1: Watch demo on any level
+
+| File | Old assertion | New assertion | Reason |
+|---|---|---|---|
+| tests/demo.test.js | `TOUR_STEPS` (one fixed level 1 script) has the order load, run, diagnosis, cause, suggest, apply, run, pass, end | `tourScript(level, layouts)` has exactly that order for all 9 levels and 10 seeds. It also checks: mode `fix`, the same waits, the load step's text is that level's own buggy starter, every hold is 400 to 4000 ms, and the fallback is exactly load (the reference), run, pass, end | B1: the tour plays on the current level |
+| tests/demo.test.js | first caption "A program with a small bug", last "Fixed. Now try the ice levels.", every caption at most 60 characters | first caption exactly "Starter with a small bug. Goal: " plus that level's objective; last exactly "Fixed. Try the next level."; every caption one line and different; a run shown at once has exactly the `runInstant` caption | B1 asks for the goal caption and the new last caption; the goal can be longer than 60 characters |
+| tests/demo.test.js | level 1 only: the starter fails, the coach fixes it, the fix passes; estimate under 35 s | for all 19 cases: the starter fails, the coach fixes it, the fix and the fallback reference pass every layout; estimate at most `TOUR_TARGET_MS` (40 s) and over 15 s | B1: about 40 s on any level |
+| scripts/e2e-demo.js | one tour on level 1; cancelling and interference checked on level 4 | four tours (level 1, ice level 4, bumper level 7, seed 75), each checking that the level never changes while it plays; cancel at three moments; interference; disabled during a coach search | B1 |

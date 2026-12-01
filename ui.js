@@ -287,30 +287,91 @@
   // Each step runs one existing UI action, shows its caption in the guide line, optionally waits
   // for the run or the coach to finish, then holds for `hold` ms. The tour runs at 4x speed.
   var TOUR_SPEED = 4;
-  var TOUR_WAIT_LIMIT_MS = 15000;      // a wait that takes longer than this ends the tour
+  var TOUR_WAIT_LIMIT_MS = 20000;      // the coach wait; a run waits for its own time at 4x plus 5 s
+  var TOUR_TARGET_MS = 40000;          // the tour aims to finish within about this
+  var TOUR_COACH_BUDGET_MS = 3000;     // planning allowance for the coach search
   var TOUR_ACTIONS = ['load', 'run', 'diagnosis', 'cause', 'suggest', 'apply', 'pass', 'end'];
-  var TOUR_STEPS = [
-    { action: 'load', caption: 'A program with a small bug', hold: 2500 },
-    { action: 'run', caption: 'RUN: watch the robot drive', wait: 'run', hold: 600 },
-    { action: 'diagnosis', caption: 'It fails. DIAGNOSIS says why', hold: 2500 },
-    { action: 'cause', caption: 'A cause marks where it happened on the map', hold: 2500 },
-    { action: 'suggest', caption: 'SUGGEST A FIX tries small changes', wait: 'coach', hold: 2800 },
-    { action: 'apply', caption: 'The dashed path passes, so APPLY FIX', hold: 2200 },
-    { action: 'run', caption: 'RUN again', wait: 'run', hold: 600 },
-    { action: 'pass', caption: 'It passes: TELEMETRY shows speed, current and battery', hold: 2800 },
-    { action: 'end', caption: 'Fixed. Now try the ice levels.', hold: 3000 }
-  ];
-  // Upper estimate of the tour length in ms: every hold, plus each run at TOUR_SPEED and a
-  // budget for the coach. runSeconds: simulated seconds of the runs, in order.
+  var TOUR_CAPTIONS = {
+    run: 'RUN: watch the robot drive',
+    runInstant: 'RUN, shown at once to keep the demo short',
+    diagnosis: 'It fails. DIAGNOSIS says why',
+    cause: 'A cause marks where it happened on the map',
+    suggest: 'SUGGEST A FIX tries small changes',
+    apply: 'The dashed path passes, so APPLY FIX',
+    again: 'RUN again',
+    pass: 'It passes: TELEMETRY shows speed, current and battery',
+    end: 'Fixed. Try the next level.',
+    starterPasses: 'This starter already passes, so here is the level\'s own solution',
+    noFix: 'The coach found no small fix, so here is the level\'s own solution',
+    endReference: 'That is a working program. Try the next level.'
+  };
+  // Upper estimate of the tour length in ms: every hold, plus each animated run at TOUR_SPEED and
+  // a budget for the coach. runSeconds: simulated seconds of the runs, in order. Runs shown at once
+  // (instant) take no time.
   function tourEstimate(steps, runSeconds, coachMs) {
     var list = Array.isArray(steps) ? steps : [], runs = Array.isArray(runSeconds) ? runSeconds.slice() : [];
     var ms = 0;
     list.forEach(function (s) {
       ms += Math.max(0, Number(s && s.hold) || 0);
-      if (s && s.wait === 'run') ms += 1000 * (Number(runs.shift()) || 0) / TOUR_SPEED + 300;
+      if (s && s.wait === 'run') { var t = Number(runs.shift()) || 0; if (!s.instant) ms += 1000 * t / TOUR_SPEED + 300; }
       if (s && s.wait === 'coach') ms += Number(coachMs) || 0;
     });
     return ms;
+  }
+
+  // The Watch demo script for one level (final polish B1). The tour always stays on this level.
+  // level: the built level (a challenge with seed and chapter); layouts: its layouts (or [level]).
+  // Returns { mode, steps, fallback, estimateMs, runSeconds }:
+  // - mode 'fix': load the starter (it fails), RUN, DIAGNOSIS, mark the first cause, SUGGEST A FIX,
+  //   APPLY FIX, RUN, the pass. `fallback` holds the steps to use if the coach finds no fix.
+  // - mode 'reference': the starter does not fail, so the level's reference program is run instead.
+  // Nothing is faked: every result comes from running the real simulation in the page.
+  function tourScript(level, layouts, mods) {
+    var m = mods || starterMods();
+    var list = Array.isArray(layouts) && layouts.length ? layouts : [level];
+    var starter = starterProgram(level);
+    var reference = level && typeof level.reference === 'string' ? level.reference : '';
+    var simOf = function (text) {
+      var p = m.lang.parse(text);
+      return p.ok ? list.map(function (l) { return m.sim.runToEnd(l, p.program); }) : null;
+    };
+    var starterRuns = simOf(starter), refRuns = simOf(reference);
+    var maxT = function (runs) { return runs ? Math.max.apply(null, runs.map(function (r) { return r.state.t; })) : 0; };
+    var starterFails = !!starterRuns && starterRuns.some(function (r) { return r.result.status !== 'pass'; });
+    var goal = objectiveView(level).objective;
+    var refSteps = function (why) {
+      return [
+        { action: 'load', text: reference, caption: why, hold: 2200 },
+        { action: 'run', caption: TOUR_CAPTIONS.run, wait: 'run', hold: 400 },
+        { action: 'pass', caption: TOUR_CAPTIONS.pass, hold: 2000 },
+        { action: 'end', caption: TOUR_CAPTIONS.endReference, hold: 2400 }
+      ];
+    };
+    // The first run animates on the visible layout (A); the fixed run is estimated by the reference.
+    var t1 = starterRuns ? starterRuns[0].state.t : 0, t2 = maxT(refRuns);
+    var steps = [
+      { action: 'load', text: starter, caption: 'Starter with a small bug. Goal: ' + goal, hold: 2400 },
+      { action: 'run', caption: TOUR_CAPTIONS.run, wait: 'run', hold: 400 },
+      { action: 'diagnosis', caption: TOUR_CAPTIONS.diagnosis, hold: 1800 },
+      { action: 'cause', caption: TOUR_CAPTIONS.cause, hold: 1800 },
+      { action: 'suggest', caption: TOUR_CAPTIONS.suggest, wait: 'coach', hold: 2000 },
+      { action: 'apply', caption: TOUR_CAPTIONS.apply, hold: 1600 },
+      { action: 'run', caption: TOUR_CAPTIONS.again, wait: 'run', hold: 400 },
+      { action: 'pass', caption: TOUR_CAPTIONS.pass, hold: 2000 },
+      { action: 'end', caption: TOUR_CAPTIONS.end, hold: 2400 }
+    ];
+    if (!starterFails) {
+      var only = refSteps(TOUR_CAPTIONS.starterPasses);
+      return { mode: 'reference', steps: only, fallback: null, runSeconds: [t2], estimateMs: tourEstimate(only, [t2], 0) };
+    }
+    // On long levels the first RUN is shown at once (and the caption says so), to stay near 40 s.
+    if (tourEstimate(steps, [t1, t2], TOUR_COACH_BUDGET_MS) > TOUR_TARGET_MS) {
+      steps[1] = { action: 'run', caption: TOUR_CAPTIONS.runInstant, wait: 'run', instant: true, hold: 1200 };
+    }
+    return {
+      mode: 'fix', steps: steps, fallback: refSteps(TOUR_CAPTIONS.noFix), runSeconds: [t1, t2],
+      estimateMs: tourEstimate(steps, [t1, t2], TOUR_COACH_BUDGET_MS)
+    };
   }
   // The store the tour uses: reads go through, writes do nothing, so the tour never writes to
   // browser storage.
@@ -638,7 +699,9 @@
     runSummary: runSummary,
     exportState: exportState,
     telemetryDetail: telemetryDetail,
-    TOUR_STEPS: TOUR_STEPS,
+    tourScript: tourScript,
+    TOUR_CAPTIONS: TOUR_CAPTIONS,
+    TOUR_TARGET_MS: TOUR_TARGET_MS,
     TOUR_ACTIONS: TOUR_ACTIONS,
     TOUR_SPEED: TOUR_SPEED,
     TOUR_WAIT_LIMIT_MS: TOUR_WAIT_LIMIT_MS,
@@ -778,6 +841,9 @@
     el.run.disabled = locked;
     el.runInstant.disabled = locked || !!app.tour;
     el.level.disabled = locked;
+    // Watch demo: not during a run or a coach search, except as the Stop button of a playing tour.
+    var demo = $('demo');
+    if (demo) demo.disabled = !app.tour && (locked || coachBusy());
     // The seed controls change level too, so they lock with the picker (defect D3).
     ['seed', 'seed-prev', 'seed-next'].forEach(function (id) { var n = $(id); if (n) n.disabled = locked; });
   }
@@ -914,8 +980,8 @@
   // end within this call instead of a few steps per animation frame. The simulation's own end
   // conditions (goal, timeout, flat battery, program end, the 17 s until-bump limit) stop it; the
   // step guard is only a safety net. Disabled while Watch demo plays.
-  function runInstantly() {
-    if (app.tour || app.running || coachBusy()) return false;
+  function runInstantly(byTour) {
+    if ((app.tour && !byTour) || app.running || coachBusy()) return false;
     if (!run()) return false;
     var guard = Math.ceil(((app.level && app.level.timeLimit) || 60) / C.DT) + 240;
     for (var i = 0; i < guard && app.running; i++) stepOnce();
@@ -1588,7 +1654,7 @@
   }
 
   // ---- Watch demo: the runner -------------------------------------------
-  // Plays TOUR_STEPS with the same functions the buttons call. While it plays the rest of the page
+  // Plays the level's tourScript() with the same functions the buttons call. While it plays the rest of the page
   // is inert, a capture-phase guard drops every other click, change, input and key event (Esc
   // stops the tour), and storage is read-only. Afterwards the user's level, program text, tab and
   // speed are put back.
@@ -1603,8 +1669,9 @@
   }
 
   var TOUR_RUN = {
-    load: function () { loadLevel({ kind: 'level', id: 1 }, { text: starterProgram(L.levels.getLevel(1)) }); },
-    run: function () { run(); },
+    // The tour stays on the user's level: it reloads that same level with the step's program text.
+    load: function (step) { loadLevel(app.tour.saved.key, { text: step.text }); },
+    run: function (step) { if (step.instant) runInstantly(true); else run(); },
     diagnosis: function () { selectTab('diagnosis'); },
     cause: function () { var b = el.why.querySelector('.cause'); if (b) b.click(); },
     suggest: function () { startCoach(); },
@@ -1623,12 +1690,13 @@
     var b = $('demo');
     b.textContent = on ? 'Stop demo' : 'Watch demo';
     b.setAttribute('aria-pressed', on ? 'true' : 'false');
-    b.title = on ? 'Stop the demo (Esc) and get your program back' : 'Play a 30-second tour: a failing program, its diagnosis and the coach\'s fix';
+    b.title = on ? 'Stop the demo (Esc) and get your program back' : 'Play a tour of this level (up to about 40 s): its buggy starter, the diagnosis and the coach\'s fix. Your program stays.';
     b.classList.toggle('stop', on);
   }
 
   function startTour() {
-    if (app.tour) return;
+    // Not during a run or a coach search (defect D5); Run instantly is synchronous, so it cannot overlap.
+    if (app.tour || app.running || coachBusy()) return;
     if (app.setCommands) app.setCommands(false);
     var dlg = $('export-dialog');
     if (dlg && dlg.open && typeof dlg.close === 'function') dlg.close();
@@ -1636,6 +1704,8 @@
       i: -1, caption: '', timer: null, poll: null, internal: false, store: app.store,
       saved: { key: parseLevelKey(levelKeyString(app.level)), text: el.code.value, tab: app.tab, speed: app.speed }
     };
+    app.tour.script = tourScript(app.level, app.layouts, { lang: L.lang, sim: L.sim, levels: L.levels });
+    app.tour.steps = app.tour.script.steps;
     app.store = readOnlyStore(app.tour.store);
     setTourLock(true);
     tourDo(function () { app.setSpeed(TOUR_SPEED); });
@@ -1646,12 +1716,14 @@
     var t = app.tour;
     if (!t) return;
     t.i++;
-    var step = TOUR_STEPS[t.i];
+    var step = t.steps[t.i];
     if (!step) { endTour(); return; }
     t.caption = step.caption;
     setGuide();
-    tourDo(TOUR_RUN[step.action]);
+    tourDo(function () { TOUR_RUN[step.action](step); });
     var started = Date.now();
+    // A run waits for its own length at 4x plus 5 s (defect D7); the coach waits up to TOUR_WAIT_LIMIT_MS.
+    var limit = step.wait === 'run' ? 1000 * ((app.level && app.level.timeLimit) || 60) / TOUR_SPEED + 5000 : TOUR_WAIT_LIMIT_MS;
     var done = function () {
       if (step.wait === 'run') return !app.running && app.ended;
       if (step.wait === 'coach') return !!(app.coach && app.coach.search.done);
@@ -1659,8 +1731,15 @@
     };
     t.poll = setInterval(function () {
       if (app.tour !== t) { clearInterval(t.poll); return; }
-      if (done()) { clearInterval(t.poll); t.poll = null; t.caption = step.caption; setGuide(); t.timer = setTimeout(nextTourStep, step.hold); }
-      else if (Date.now() - started > TOUR_WAIT_LIMIT_MS) { clearInterval(t.poll); endTour(); }
+      if (done()) {
+        clearInterval(t.poll); t.poll = null;
+        // The coach found no fix: switch, honestly, to running the level's own solution.
+        if (step.wait === 'coach' && !(app.coach && app.coach.result && app.coach.result.found) && t.script.fallback) {
+          t.steps = t.script.fallback; t.i = -1;
+        }
+        t.caption = step.caption; setGuide(); t.timer = setTimeout(nextTourStep, step.hold);
+      }
+      else if (Date.now() - started > limit) { clearInterval(t.poll); endTour(); }
     }, 100);
   }
 

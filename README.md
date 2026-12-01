@@ -3,7 +3,7 @@
 ## For judges (60 seconds)
 
 - **Open it:** https://pa-101.github.io/logo-for-robots/ (or double-click `index.html`; there is nothing to install).
-- **Press "Watch demo"** under the editor. A 25-second tour runs the level 1 starter, which has a small bug. It shows why the run failed, marks where on the map, lets the Auto-Fix Coach suggest a fix with a dashed path, applies it and runs again. Esc or "Stop demo" ends it, and your own program comes back.
+- **Press "Watch demo"** under the editor. A tour of the level you are on (about 20 to 40 s; any level or challenge seed) runs that level's starter, which has a small bug. It shows why the run failed, marks where on the map, lets the Auto-Fix Coach suggest a fix with a dashed path, applies it and runs again. On long levels the first run is shown at once, and the caption says so. If the coach found no fix, it would run the level's own solution instead and say so. Esc or "Stop demo" ends it; the level never changes, and your own program, tab and speed come back.
 - **Three things to try:**
   1. **Grip and Power 4-6** (JUMP TO): RUN. At full power the wheels slip on the ice and the battery runs flat. DIAGNOSIS shows the force the wheels asked for against the grip limit. Press SUGGEST A FIX: the coach adds a lower `power` and the run passes.
   2. **Bumpers 7-9**: RUN. The chips show `A PASS  B FAIL  C FAIL`, because a measured distance only fits one corridor length. Replace the first line with `until-bump` and `back 15`, and all three pass.

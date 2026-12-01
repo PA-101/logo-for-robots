@@ -1,5 +1,5 @@
-﻿'use strict';
-// Final run item 2: the Watch demo tour script, as data, and the read-only store it uses.
+'use strict';
+// Final run item 2 and final polish B1: the Watch demo tour script, as data, and the read-only store it uses.
 const test = require('node:test');
 const assert = require('node:assert');
 const ux = require('../ui.js');
@@ -8,43 +8,72 @@ const { runToEnd } = require('../sim.js');
 const levels = require('../levels.js');
 const { coach } = require('../coach.js');
 
-const S = ux.TOUR_STEPS;
+const gen = require('../gen.js');
 
-test('the tour follows the requested order of existing UI actions', () => {
-  assert.deepStrictEqual(S.map((s) => s.action),
-    ['load', 'run', 'diagnosis', 'cause', 'suggest', 'apply', 'run', 'pass', 'end']);
-  for (const s of S) assert.ok(ux.TOUR_ACTIONS.includes(s.action), s.action);
-  assert.deepStrictEqual(S.filter((s) => s.wait).map((s) => [s.action, s.wait]), [['run', 'run'], ['suggest', 'coach'], ['run', 'run']]);
+// Final polish B1: the tour is built for the current level. The cases: all 9 levels and 10 seeds.
+const SEEDS = [1, 15, 30, 45, 60, 75, 91, 97, 120, 150];
+const CASES = [];
+for (let id = 1; id <= 9; id++) CASES.push({ label: 'level ' + id, level: levels.getLevel(id), layouts: levels.getLayouts(id) });
+for (const seed of SEEDS) {
+  const l = Object.assign(levels.buildLevel(gen.generate(seed)), { seed, chapter: 'challenge' });
+  CASES.push({ label: 'seed ' + seed, level: l, layouts: [l] });
+}
+const ORDER = ['load', 'run', 'diagnosis', 'cause', 'suggest', 'apply', 'run', 'pass', 'end'];
+
+test('tour script as data for 9 levels and 10 seeds: the requested order, on the level itself', () => {
   assert.strictEqual(ux.TOUR_SPEED, 4, 'the tour plays at 4x');
-});
-
-test('captions: the first and last are the requested texts, each is one short line', () => {
-  assert.strictEqual(S[0].caption, 'A program with a small bug');
-  assert.strictEqual(S[S.length - 1].caption, 'Fixed. Now try the ice levels.');
-  for (const s of S) {
-    assert.ok(typeof s.caption === 'string' && s.caption.length > 0 && s.caption.length <= 60, s.caption);
-    assert.ok(!/\n/.test(s.caption));
-    assert.ok(Number.isFinite(s.hold) && s.hold >= 500 && s.hold <= 4000, s.action + ' hold');
+  for (const c of CASES) {
+    const s = ux.tourScript(c.level, c.layouts);
+    assert.strictEqual(s.mode, 'fix', c.label + ': the starter fails, so the tour fixes it');
+    assert.deepStrictEqual(s.steps.map((x) => x.action), ORDER, c.label);
+    assert.deepStrictEqual(s.steps.filter((x) => x.wait).map((x) => [x.action, x.wait]), [['run', 'run'], ['suggest', 'coach'], ['run', 'run']], c.label);
+    assert.strictEqual(s.steps[0].text, ux.starterProgram(c.level), c.label + ': it loads that level\'s buggy starter');
+    for (const x of s.steps) assert.ok(ux.TOUR_ACTIONS.includes(x.action) && Number.isFinite(x.hold) && x.hold >= 400 && x.hold <= 4000, c.label + ' ' + x.action);
+    assert.ok(s.estimateMs <= ux.TOUR_TARGET_MS, c.label + ': estimated ' + Math.round(s.estimateMs) + ' ms');
+    assert.ok(s.estimateMs > 15000, c.label + ': long enough to read');
+    // The fallback, used only if the coach finds no fix, runs the level's own reference program.
+    assert.deepStrictEqual(s.fallback.map((x) => x.action), ['load', 'run', 'pass', 'end']);
+    assert.strictEqual(s.fallback[0].text, c.level.reference);
+    assert.strictEqual(s.fallback[0].caption, ux.TOUR_CAPTIONS.noFix);
   }
-  assert.strictEqual(new Set(S.map((s) => s.caption)).size, S.length, 'every step says something new');
 });
 
-test('the tour script is runnable: the level 1 starter fails, the coach fixes it, and the fix passes', () => {
-  const level = levels.getLevel(1);
-  const starter = ux.starterProgram(level);
-  const first = runToEnd(level, parse(starter).program);
-  assert.strictEqual(first.result.status, 'fail');
-  const fix = coach(level, starter);
-  assert.strictEqual(fix.found, true);
-  const second = runToEnd(level, parse(fix.program).program);
-  assert.strictEqual(second.result.status, 'pass');
-  // Under 35 s with both runs at 4x and a 3 s budget for the coach search (it tries 28 changes).
-  const ms = ux.tourEstimate(S, [first.state.t, second.state.t], 3000);
-  assert.ok(ms < 35000, 'estimated ' + ms + ' ms');
-  assert.ok(ms > 15000, 'long enough to read: ' + ms + ' ms');
-  assert.ok(ux.TOUR_WAIT_LIMIT_MS >= 10000 && ux.TOUR_WAIT_LIMIT_MS < 35000);
+test('captions: what the program tries to do first, "Fixed. Try the next level." last, each one honest', () => {
+  for (const c of CASES) {
+    const s = ux.tourScript(c.level, c.layouts);
+    assert.strictEqual(s.steps[0].caption, 'Starter with a small bug. Goal: ' + ux.objectiveView(c.level).objective, c.label);
+    assert.strictEqual(s.steps[s.steps.length - 1].caption, 'Fixed. Try the next level.', c.label);
+    for (const x of s.steps) assert.ok(typeof x.caption === 'string' && x.caption.length > 0 && !/\n/.test(x.caption), c.label);
+    assert.strictEqual(new Set(s.steps.map((x) => x.caption)).size, s.steps.length, c.label + ': every step says something new');
+    // A first run shown at once says so in its caption.
+    if (s.steps[1].instant) assert.strictEqual(s.steps[1].caption, ux.TOUR_CAPTIONS.runInstant, c.label);
+    else assert.strictEqual(s.steps[1].caption, ux.TOUR_CAPTIONS.run, c.label);
+  }
 });
 
+test('the tour path is real on every case: the starter fails, the coach fixes it, the fix passes every layout', () => {
+  for (const c of CASES) {
+    const starter = ux.starterProgram(c.level);
+    assert.ok(c.layouts.some((l) => runToEnd(l, parse(starter).program).result.status !== 'pass'), c.label + ': the starter fails');
+    const fix = coach(c.layouts.length > 1 ? c.layouts : c.layouts[0], starter);
+    assert.strictEqual(fix.found, true, c.label + ': ' + fix.explanation);
+    for (const l of c.layouts) assert.strictEqual(runToEnd(l, parse(fix.program).program).result.status, 'pass', c.label);
+    for (const l of c.layouts) assert.strictEqual(runToEnd(l, parse(c.level.reference).program).result.status, 'pass', c.label + ': the fallback reference passes');
+  }
+});
+
+test('when the starter does not fail, the tour runs the reference instead and says why', () => {
+  const level = levels.getLevel(3);
+  // A stand-in simulator in which every run passes, so the starter "does not fail".
+  const mods = { lang: require('../lang.js'), levels, sim: { runToEnd: () => ({ result: { status: 'pass' }, state: { t: 8 } }) } };
+  const s = ux.tourScript(level, [level], mods);
+  assert.strictEqual(s.mode, 'reference');
+  assert.deepStrictEqual(s.steps.map((x) => x.action), ['load', 'run', 'pass', 'end']);
+  assert.strictEqual(s.steps[0].text, level.reference);
+  assert.strictEqual(s.steps[0].caption, ux.TOUR_CAPTIONS.starterPasses);
+  assert.strictEqual(s.fallback, null);
+  assert.ok(ux.TOUR_WAIT_LIMIT_MS >= 10000);
+});
 test('tourEstimate adds the holds, the runs at 4x and the coach budget, and never throws', () => {
   const steps = [{ hold: 1000 }, { hold: 500, wait: 'run' }, { hold: 200, wait: 'coach' }];
   assert.strictEqual(ux.tourEstimate(steps, [8], 700), 1000 + 500 + 2000 + 300 + 200 + 700);
