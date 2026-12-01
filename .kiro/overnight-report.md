@@ -304,3 +304,28 @@ Start: `0c0d5a1` on `overnight`, the same as `origin/overnight`, with a clean wo
   - `docs/blog-notes.md`: 35 files and 383 tests, 13 scripts, the line counts, and a close-out timeline entry.
 - Historical counts at named commits (312, 321, 339, 358, 363, 372) are left as they are, because they were recounted and are correct for those commits.
 - `node scripts/verify-submission.js`: 11 PASS, 1 WARN (`[YOU:]` in five docs), 0 FAIL; suite 383 of 383.
+
+- Item 5 commit: `f6281fb` (383 tests). Pushed.
+
+## Item 6: final checks
+
+- **Visual audit:** 16 states in 7 configurations, including the requested 1366x768 and 1920x1080 at 100% and 125%. Result: **0 issues in 112 states**, and no console errors. Nothing needed fixing. I looked at the 1366x768 125% ready screen by eye: Run instantly sits between RUN and RESET, and SPEED moves to the next line. The after screenshots in `docs/screenshots/ux2/after/` were refreshed (7 configurations, 256 colours), because the new button changed the page.
+- **Full suite three times, on AC power** (battery 100%, status 2): 383 of 383 every time, in 34.8 s, 38.0 s and 34.1 s. The machine-speed ratios the budget tests printed were 1.09 to 1.55; inside the parallel suite the test files compete for the CPU. Nothing varied except the times.
+- **`node scripts/verify-submission.js`:** 11 PASS, 1 WARN (`[YOU:]` placeholders in five docs, as expected), 0 FAIL; suite 383 of 383.
+- **Tag:** the old local `submission-candidate` (on `f59ae9a`) was deleted and recreated on the final `overnight` commit.
+- **Headless browsers left running:** 0, checked by command line (`remote-debugging-port`). The open Chrome windows are your own browser, and I did not touch them.
+
+## Close-out summary
+
+- Commits:
+  - 1 steering sync: `79dd3f6`;
+  - 2 machine-speed budgets: `42fabb1`;
+  - 3 Run instantly: `8c60fa9`;
+  - 4 UX process doc: `8600bdc`;
+  - 5 doc refresh: `f6281fb`;
+  - 6 final checks: this commit.
+- Blocked: nothing.
+- **Looks wrong:**
+  1. This laptop's speed varies a lot even on AC. 150 seeds took 4.2 s on 2026-11-29 and 6.6 to 12 s during this run. That is why the timing budgets now scale.
+  2. The goal pulse and the stall blink are animated by the clock, so two screenshots of the same state are never pixel-identical. The Run instantly check pins `Date.now` for that reason.
+  3. The `[YOU:]` placeholders in five docs are still yours to fill in.
