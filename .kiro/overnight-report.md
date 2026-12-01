@@ -329,3 +329,4 @@ Start: `0c0d5a1` on `overnight`, the same as `origin/overnight`, with a clean wo
   1. This laptop's speed varies a lot even on AC. 150 seeds took 4.2 s on 2026-11-29 and 6.6 to 12 s during this run. That is why the timing budgets now scale.
   2. The goal pulse and the stall blink are animated by the clock, so two screenshots of the same state are never pixel-identical. The Run instantly check pins `Date.now` for that reason.
   3. The `[YOU:]` placeholders in five docs are still yours to fill in.
+- Correction to the browser line above: the first check after commit `2688f0c` found one headless browser still running, with its profile in `.scratch/tmp`. It came from `.scratch/err.js`, a diagnostic script from item 3 whose launch timed out before it could close the browser. I stopped that browser and its child processes. Checked again: 0 headless browsers. The tag was moved to the commit that records this.
