@@ -417,3 +417,5 @@ option { color: var(--fg); }
 .guide.tour { color: var(--warn); text-shadow: none; }
 .guide.tour::before { content: "DEMO "; font-weight: bold; }
 [inert] { opacity: 0.92; }.why .next-level { margin-top: 10px; }
+.seed-passed { color: var(--fg); }
+.seed-passed:empty { display: none; }

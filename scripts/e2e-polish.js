@@ -52,6 +52,36 @@ async function main() {
     await p.js("document.getElementById('run-instant').click()");
     check('B2: after a failure there is no Next level button', !(await p.js("!!document.getElementById('next-level')")));
 
+    // ---- B3: progress marks -------------------------------------------------------------
+    await p.js("localStorage.clear()");
+    await p.open('skipboot');
+    const opt = (v) => `[...document.getElementById('level').options].find((o) => o.value === '${v}').textContent`;
+    const before = await p.js(opt('1'));
+    await p.js(pick('1'));
+    await p.js(refInstant('LFR.levels.getLevel(1).reference'));
+    const marked = await p.js(opt('1'));
+    await p.open('skipboot');
+    const kept = await p.js(`({ one: ${opt('1')}, two: ${opt('2')} })`);
+    check('B3: passing level 1 marks it in the picker, and the mark survives a reload', before === '1. First Steps' && marked === '1. First Steps \u2713 passed' && kept.one === marked && kept.two === '2. Staircase', JSON.stringify([before, marked, kept]));
+    await p.js(pick('challenge'));
+    await p.js(seedTo(3));
+    await p.js(refInstant('LFR.gen.generate(3).reference'));
+    const sp = await p.js("({ here: document.getElementById('seed-passed').textContent })");
+    await p.js(seedTo(4));
+    const sp4 = await p.js("document.getElementById('seed-passed').textContent");
+    check('B3: a passed challenge seed shows a mark next to the seed field, other seeds do not', sp.here === '\u2713 passed' && sp4 === '', JSON.stringify([sp, sp4]));
+    await p.js("localStorage.setItem('lfr.passed', '{corrupt')");
+    await p.open('skipboot');
+    const corrupt = await p.js(`({ ready: document.body.getAttribute('data-ready'), one: ${opt('1')} })`);
+    check('B3: corrupt stored marks are ignored, and the page works', corrupt.ready === '1' && corrupt.one === '1. First Steps', JSON.stringify(corrupt));
+    // A failed run, and Watch demo (read-only storage), never add a mark.
+    await p.js("localStorage.clear()");
+    await p.open('skipboot');
+    await p.js(pick('2'));
+    await p.js(type('forward 10'));
+    await p.js("document.getElementById('run-instant').click()");
+    check('B3: a failed run adds no mark', (await p.js("localStorage.getItem('lfr.passed')")) === null);
+
     check('no page errors', p.errors.length === 0, p.errors.join(' | '));
   } finally { p.close(); }
   const failed = results.filter((r) => !r.ok).length;

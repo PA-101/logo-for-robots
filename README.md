@@ -130,7 +130,7 @@ At 1366x768 everything fits without scrolling the page; the right panel scrolls 
 | Left and Right arrows on a focused tab | switch between DIAGNOSIS and TELEMETRY |
 | Enter or Space on a focused button | press it |
 
-The editor remembers your program for each level, and the page reopens on the last level you used. Both are stored in your browser's local storage. If storage is blocked, the page still works but forgets on reload.
+The editor remembers your program for each level, and the page reopens on the last level you used. Levels you have passed get a check mark ("passed") in the level picker, and a passed challenge seed shows one next to the seed field. Both are stored in your browser's local storage. If storage is blocked, the page still works but forgets on reload.
 
 ## Developer tools (not part of the app)
 

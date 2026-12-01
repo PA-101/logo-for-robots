@@ -380,7 +380,9 @@
     var get = function (name) { return function (k) { return typeof s[name] === 'function' ? s[name](k) : null; }; };
     return {
       getProgram: get('getProgram'), getLastLevel: get('getLastLevel'),
-      setProgram: function () { return false; }, setLastLevel: function () { return false; }
+      getPassed: function () { return typeof s.getPassed === 'function' ? s.getPassed() : []; },
+      setProgram: function () { return false; }, setLastLevel: function () { return false; },
+      addPassed: function () { return false; }
     };
   }
 
@@ -633,9 +635,33 @@
       getProgram: function (key) { return get('program.' + key); },
       setProgram: function (key, text) { return set('program.' + key, String(text)); },
       getLastLevel: function () { return get('lastLevel'); },
-      setLastLevel: function (key) { return set('lastLevel', String(key)); }
+      setLastLevel: function (key) { return set('lastLevel', String(key)); },
+      // Progress marks (final polish B3): the keys of levels passed, as a JSON list.
+      getPassed: function () { return parsePassed(get('passed')); },
+      addPassed: function (key) {
+        var k = String(key), list = parsePassed(get('passed'));
+        if (list.indexOf(k) >= 0) return true;
+        return set('passed', JSON.stringify(list.concat([k])));
+      }
     };
   }
+
+  // The stored list of passed level keys: only well-formed keys ('1' to '9', 'c1' to 'c150'), each
+  // once. Anything else (missing, corrupt JSON, wrong types, a huge value) gives an empty or cleaned list.
+  function parsePassed(raw) {
+    if (typeof raw !== 'string' || raw.length > 4000) return [];
+    var v;
+    try { v = JSON.parse(raw); } catch (e) { return []; }
+    if (!Array.isArray(v)) return [];
+    var out = [];
+    v.forEach(function (k) {
+      if (typeof k === 'string' && /^([1-9]|c([1-9]\d?|1[0-4]\d|150))$/.test(k) && out.indexOf(k) < 0) out.push(k);
+    });
+    return out;
+  }
+
+  // A picker label with its progress mark: '1. First Steps' or '1. First Steps \u2713 passed'.
+  function progressLabel(label, passed) { return String(label) + (passed ? ' \u2713 passed' : ''); }
 
   // What the seed field means, and a message when the typed value had to be changed.
   function seedInput(raw) {
@@ -716,6 +742,8 @@
     levelKeyString: levelKeyString,
     statusStrip: statusStrip,
     floorLegend: floorLegend,
+    parsePassed: parsePassed,
+    progressLabel: progressLabel,
     nextLevelKey: nextLevelKey,
     nextLevelLabel: nextLevelLabel,
     recordStep: recordStep,
@@ -907,6 +935,7 @@
     $('legend-floor-sw').className = 'sw ' + (floor === 'ice' ? 'ice' : 'slick');
     el.seedNote.textContent = '';
     app.levelKey = levelKeyString(app.level);
+    refreshProgress();
     app.store.setLastLevel(app.levelKey);
     var text = options && typeof options.text === 'string' ? options.text : app.store.getProgram(app.levelKey);
     el.code.value = typeof text === 'string' ? text : starterProgram(app.level);
@@ -920,6 +949,19 @@
     app.arena = null;
     sizeArena();
     reset();
+  }
+
+  // Progress marks (B3): a check mark on passed levels in the picker, and next to the seed field for a
+  // passed challenge seed. Storage that fails gives no marks; it never breaks the page.
+  function refreshProgress() {
+    var passed = [];
+    try { passed = app.store && app.store.getPassed ? app.store.getPassed() : []; } catch (e) { passed = []; }
+    Array.prototype.forEach.call(el.level.options, function (o) {
+      var base = o.getAttribute('data-base');
+      if (base && /^[1-9]$/.test(o.value)) o.textContent = progressLabel(base, passed.indexOf(o.value) >= 0);
+    });
+    var sp = $('seed-passed');
+    if (sp) sp.textContent = app.level && app.level.chapter === 'challenge' && passed.indexOf('c' + app.level.seed) >= 0 ? '\u2713 passed' : '';
   }
 
   // Highlights the jump-to button for the current chapter or challenge seed.
@@ -1051,6 +1093,8 @@
       sims[show] = rec.sim;
     }
     var combined = combineLayouts(names, results, show);
+    // Progress mark (B3). During Watch demo the store is read-only, so the tour never marks a level.
+    if (combined.pass && app.store.addPassed) { app.store.addPassed(levelKeyString(app.level)); refreshProgress(); }
     var sim = sims[combined.focus], level = layouts[combined.focus];
     // One explanation feeds both the status line and the panel.
     var exp = L.explain.explain({ result: sim.result, events: sim.events, state: sim.state, level: level });
@@ -2101,6 +2145,7 @@
         var o = document.createElement('option');
         o.value = op.value;
         o.textContent = op.label;
+        o.setAttribute('data-base', op.label);
         og.appendChild(o);
       });
       el.level.appendChild(og);

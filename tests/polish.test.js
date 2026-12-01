@@ -23,3 +23,39 @@ test('B2 nextLevelLabel names the next level', () => {
   assert.strictEqual(ux.nextLevelLabel({ kind: 'challenge', seed: 1 }), 'Next level: Challenge 1');
   assert.strictEqual(ux.nextLevelLabel(null), '');
 });
+
+test('B3 progress marks: stored as a list of level keys, corrupt or hostile values are ignored', () => {
+  const mem = {};
+  const fake = { getItem: (k) => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); } };
+  const st = ux.createStore(() => fake);
+  assert.deepStrictEqual(st.getPassed(), []);
+  assert.strictEqual(st.addPassed('1'), true);
+  assert.strictEqual(st.addPassed('c75'), true);
+  assert.strictEqual(st.addPassed('1'), true, 'adding twice is fine');
+  assert.deepStrictEqual(st.getPassed(), ['1', 'c75']);
+  assert.strictEqual(mem['lfr.passed'], '["1","c75"]');
+  for (const bad of ['{not json', '"1"', '{"a":1}', 'null', 'x'.repeat(5000)]) {
+    mem['lfr.passed'] = bad;
+    assert.deepStrictEqual(st.getPassed(), [], JSON.stringify(bad).slice(0, 30));
+  }
+  mem['lfr.passed'] = JSON.stringify(['9', 'c150', 'c151', '0', 'c0', 5, null, '9', '<img>']);
+  assert.deepStrictEqual(st.getPassed(), ['9', 'c150'], 'only well-formed keys, once each');
+  // Storage that throws on every access: no marks, no throw, adding reports failure.
+  const broken = ux.createStore(() => { throw new Error('blocked'); });
+  assert.deepStrictEqual(broken.getPassed(), []);
+  assert.strictEqual(broken.addPassed('1'), false);
+  const throwing = ux.createStore(() => ({ getItem: () => { throw new Error('x'); }, setItem: () => { throw new Error('full'); } }));
+  assert.deepStrictEqual(throwing.getPassed(), []);
+  assert.strictEqual(throwing.addPassed('2'), false);
+  // Watch demo's read-only store reads marks but never writes them.
+  mem['lfr.passed'] = '["3"]';
+  const ro = ux.readOnlyStore(st);
+  assert.deepStrictEqual(ro.getPassed(), ['3']);
+  assert.strictEqual(ro.addPassed('4'), false);
+  assert.strictEqual(mem['lfr.passed'], '["3"]');
+});
+
+test('B3 progressLabel adds a visible text mark, not colour alone', () => {
+  assert.strictEqual(ux.progressLabel('1. First Steps', true), '1. First Steps \u2713 passed');
+  assert.strictEqual(ux.progressLabel('1. First Steps', false), '1. First Steps');
+});
