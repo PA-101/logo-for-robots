@@ -84,7 +84,7 @@ The JUMP TO buttons (Basics 1-3, Grip and Power 4-6, Bumpers 7-9, Challenge 75, 
 
 Three zones, so there is little on screen at once:
 
-- **Left:** one guide line that says what to do next, the editor, RUN, RESET and the speed buttons. Under them, COMMANDS opens a list of every command with an example, and Export code opens the export window. Export is available whenever the program has no errors.
+- **Left:** one guide line that says what to do next, the editor, RUN, **Run instantly** (Shift+Enter: the same deterministic run, taken straight to its end, with the same arena, trail, graph and DIAGNOSIS as a live run), RESET and the speed buttons. Under them, COMMANDS opens a list of every command with an example, and Export code opens the export window. Export is available whenever the program has no errors.
 - **Center:** one header bar with the level picker (and, in Challenge mode, the seed with PREV and NEXT), then the title, objective and hint, the arena, and one status line: time, a state word (READY, RUNNING, SLIPPING, STALLED, GOAL, OUT OF BATTERY, TIMEOUT, STOPPED) and `slips so far`.
 - **Right:** two tabs. TELEMETRY is shown while the robot runs and after a pass. DIAGNOSIS is shown after a failure, and before the first run it lists the three steps.
 
@@ -123,6 +123,7 @@ At 1366x768 everything fits without scrolling the page; the right panel scrolls 
 | Key | What it does |
 |---|---|
 | Ctrl+Enter (Cmd+Enter on a Mac) in the editor | run the program |
+| Shift+Enter in the editor | Run instantly: run the program to its end at once and show the result |
 | Tab and Shift+Tab | move between controls; inside the export window, focus stays in the window |
 | Esc | close the commands list or the export window (focus returns to the button that opened it) |
 | Left and Right arrows on a focused tab | switch between DIAGNOSIS and TELEMETRY |

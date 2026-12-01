@@ -256,3 +256,30 @@ Start: `0c0d5a1` on `overnight`, the same as `origin/overnight`, with a clean wo
   - Calibration was stable enough, so the fallback (moving the tests to `tests/perf/`) was not needed.
 - Full suite: 380 of 380 in two runs.
 - **Looks wrong:** this machine's speed varies a lot even on AC. 150 seeds took 4.2 s earlier on 2026-11-29 and 7.4 s at the start of this run. That is why the baseline (214.4 ms) is slower than one earlier sample (187.6 ms). On a faster moment the ratio drops below 1 and the original budget applies.
+- Item 2 commit: `42fabb1` (380 tests). Pushed.
+
+## Item 3: Run instantly
+
+- A "Run instantly" button next to RUN, with the shortcut Shift+Enter in the editor. It is listed in the COMMANDS popover ("Keys: ...") and in the README (the screen section and the keyboard table).
+- How it works:
+  - It calls the same `run()` as RUN, then steps the same `stepOnce()` (and so the same `recordStep` and `finishRun`) to the end within one call. The live run does those same steps a few per animation frame.
+  - The simulation was not changed. Its own end conditions stop the run (goal, timeout, flat battery, program end, the 17 s until-bump limit); a step guard is only a safety net.
+  - It is disabled while a run plays and during Watch demo.
+- Refactor: `recordStep` moved, unchanged, from the browser-only part of `ui.js` to the pure part (it now takes the sim constants as an argument), so Node tests can use it. New pure helpers `recordRun` (all at once, or frame by frame) and `runSummary`.
+- Tests: `tests/instant.test.js` (3 tests). Instant and live (`framePlan` frames with jitter at 0.5x to 4x) give identical results for:
+  - all 9 reference programs on every layout;
+  - all 9 starters on every layout;
+  - 20 generated seeds;
+  - a timeout;
+  - an until-bump on an open floor that ends by its 15 s plus 2 s limit with a `bump_timeout` event.
+  - Compared: status, reason, time, charge used, the full event list, trail, track, skid marks, telemetry samples and steps.
+- Browser: `scripts/e2e-instant.js`, 12 of 12.
+  - On level 1, ice level 4 and bumper level 7, the instant run shows the same verdict, status line, DIAGNOSIS text, chips, tab, guide line and arena pixels as a live run. For the pixel comparison the check pins `Date.now`, because the goal pulse and the stall blink are animated by the clock.
+  - RESET, SUGGEST A FIX and APPLY FIX work afterwards, Shift+Enter works, and the button is disabled during Watch demo.
+  - `e2e-ux.js` 36/36, `e2e-demo.js` 12/12 and `e2e-markers.js` 9/9 still pass.
+- **Problems found by the browser check, not by tests:**
+  1. The button was missing from the HTML at first, because my PowerShell edit passed `+` as an argument. The page failed to start, which the check caught by timing out.
+  2. My first pixel comparison could not work, because of the clock-driven animations.
+  3. My first coach step used a level 7 program the coach cannot fix ("NO FIX FOUND", as `e2e-coach.js` also expects), so it now uses level 1's starter.
+- At 1366x768 the extra button moves SPEED to its own line, and the page still does not scroll.
+- Full suite: 383 of 383.

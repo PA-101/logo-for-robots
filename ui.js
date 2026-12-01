@@ -323,6 +323,67 @@
     };
   }
 
+  // ---- recording a run (pure; shared by the live run, Run instantly and replays) ----------
+  // Advances a sim by one step and records what the arena and graph draw into rec
+  // ({ sim, tel, stepIndex, trail, skids, slipSeen, track }). C is the sim's constants.
+  function recordStep(rec, C) {
+    var sim = rec.sim;
+    sim.step();
+    rec.stepIndex++;
+    rec.tel.record(sim.state, rec.stepIndex);
+    var st = sim.state;
+    if (rec.stepIndex % 3 === 0) {
+      rec.trail.push({ x: st.x, y: st.y, t: st.t });
+      if (rec.trail.length > 900) rec.trail.shift();
+      // The whole run, kept for cause markers and the suggested-path ghost (R15.11).
+      if (rec.track) rec.track.push({ x: st.x, y: st.y, t: st.t });
+    }
+    var slips = [st.slipL, st.slipR];
+    for (var i = 0; i < 2; i++) {
+      if (!slips[i]) continue;
+      rec.slipSeen[i] = st.t;
+      var side = i === 0 ? 1 : -1;
+      rec.skids.push({
+        x: st.x - Math.sin(st.theta) * side * C.TRACK / 2,
+        y: st.y + Math.cos(st.theta) * side * C.TRACK / 2,
+        theta: st.theta, t: st.t
+      });
+      if (rec.skids.length > 600) rec.skids.shift();
+    }
+  }
+
+  // Records a whole run the way the UI does. stepsPerFrame(frameIndex) says how many steps one
+  // animation frame runs (the live run, from framePlan); without it every step runs at once
+  // (Run instantly). Returns the record.
+  function recordRun(level, program, stepsPerFrame, mods) {
+    var m = mods || (typeof module !== 'undefined' ? { sim: require('./sim.js'), telemetry: require('./telemetry.js') } : root.LFR);
+    var C = m.sim.C;
+    var rec = {
+      sim: m.sim.createSim(level, program), tel: m.telemetry.createTelemetry(),
+      stepIndex: 0, trail: [], skids: [], slipSeen: [-1e9, -1e9], track: []
+    };
+    rec.tel.record(rec.sim.state, 0);
+    rec.track.push({ x: rec.sim.state.x, y: rec.sim.state.y, t: 0 });
+    var guard = Math.ceil(((level && level.timeLimit) || 60) / C.DT) + 240;
+    for (var frame = 0; rec.stepIndex < guard && rec.sim.result.status === 'running'; frame++) {
+      var n = typeof stepsPerFrame === 'function' ? stepsPerFrame(frame) : guard;
+      for (var i = 0; i < n && rec.stepIndex < guard && rec.sim.result.status === 'running'; i++) recordStep(rec, C);
+      if (frame > 1e6) break;
+    }
+    return rec;
+  }
+
+  // What a finished run shows: result, time, charge used, events, and how much was drawn.
+  function runSummary(rec) {
+    var s = rec && rec.sim;
+    if (!s) return null;
+    return {
+      status: s.result.status, reason: s.result.reason, t: s.state.t, used: s.capacity - s.state.charge,
+      events: JSON.stringify(s.events), trail: rec.trail.length, track: rec.track.length,
+      skids: rec.skids.length, samples: rec.tel.samples.length, steps: rec.stepIndex
+    };
+  }
+
   // Which right-hand tab to show (R15.8): TELEMETRY while running and on a pass, DIAGNOSIS on a
   // failure, and before a run whatever tab is already selected (DIAGNOSIS at first).
   function tabForState(phase, current) {
@@ -572,6 +633,9 @@
     levelKeyString: levelKeyString,
     statusStrip: statusStrip,
     floorLegend: floorLegend,
+    recordStep: recordStep,
+    recordRun: recordRun,
+    runSummary: runSummary,
     exportState: exportState,
     telemetryDetail: telemetryDetail,
     TOUR_STEPS: TOUR_STEPS,
@@ -711,6 +775,7 @@
   function lockEditor(locked) {
     el.code.readOnly = locked;
     el.run.disabled = locked;
+    el.runInstant.disabled = locked || !!app.tour;
     el.level.disabled = locked;
   }
 
@@ -836,38 +901,22 @@
     return true;
   }
 
-  // Advances the simulation by one fixed step and records what the UI needs.
-  // Advances a sim by one step and records what the arena and graph draw into rec
-  // ({ sim, tel, stepIndex, trail, skids, slipSeen }). Used for the live run and for replays.
-  function recordStep(rec) {
-    var sim = rec.sim;
-    sim.step();
-    rec.stepIndex++;
-    rec.tel.record(sim.state, rec.stepIndex);
-    var st = sim.state;
-    if (rec.stepIndex % 3 === 0) {
-      rec.trail.push({ x: st.x, y: st.y, t: st.t });
-      if (rec.trail.length > 900) rec.trail.shift();
-      // The whole run, kept for cause markers and the suggested-path ghost (R15.11).
-      if (rec.track) rec.track.push({ x: st.x, y: st.y, t: st.t });
-    }
-    var slips = [st.slipL, st.slipR];
-    for (var i = 0; i < 2; i++) {
-      if (!slips[i]) continue;
-      rec.slipSeen[i] = st.t;
-      var side = i === 0 ? 1 : -1;
-      rec.skids.push({
-        x: st.x - Math.sin(st.theta) * side * C.TRACK / 2,
-        y: st.y + Math.cos(st.theta) * side * C.TRACK / 2,
-        theta: st.theta, t: st.t
-      });
-      if (rec.skids.length > 600) rec.skids.shift();
-    }
+  function stepOnce() {
+    recordStep(app, C);
+    if (app.sim.result.status !== 'running') finishRun();
   }
 
-  function stepOnce() {
-    recordStep(app);
-    if (app.sim.result.status !== 'running') finishRun();
+  // Run instantly (close-out item 3): the same run() and stepOnce() as a live run, stepped to the
+  // end within this call instead of a few steps per animation frame. The simulation's own end
+  // conditions (goal, timeout, flat battery, program end, the 17 s until-bump limit) stop it; the
+  // step guard is only a safety net. Disabled while Watch demo plays.
+  function runInstantly() {
+    if (app.tour || app.running || coachBusy()) return false;
+    if (!run()) return false;
+    var guard = Math.ceil(((app.level && app.level.timeLimit) || 60) / C.DT) + 240;
+    for (var i = 0; i < guard && app.running; i++) stepOnce();
+    draw();
+    return true;
   }
 
   // Simulates a layout to the end while recording telemetry and the trail, so it can be shown
@@ -880,7 +929,7 @@
     rec.tel.record(rec.sim.state, 0);
     rec.track.push({ x: rec.sim.state.x, y: rec.sim.state.y, t: 0 });
     var limit = Math.ceil(((level && level.timeLimit) || 60) / C.DT) + 240;
-    for (var i = 0; i < limit && rec.sim.result.status === 'running'; i++) recordStep(rec);
+    for (var i = 0; i < limit && rec.sim.result.status === 'running'; i++) recordStep(rec, C);
     return rec;
   }
 
@@ -1566,6 +1615,7 @@
         if (on) n.setAttribute('inert', ''); else n.removeAttribute('inert');
       });
     });
+    el.runInstant.disabled = on || app.running;      // never during Watch demo
     var b = $('demo');
     b.textContent = on ? 'Stop demo' : 'Watch demo';
     b.setAttribute('aria-pressed', on ? 'true' : 'false');
@@ -1907,6 +1957,7 @@
     el.chips = $('layout-chips');
     el.levelObjective = $('level-objective');
     el.hintBox = $('hint-box');
+    el.runInstant = $('run-instant');
     el.guide = $('guide');
     el.exportBtn = $('export');
     el.firstSteps = $('first-steps');
@@ -1949,10 +2000,12 @@
     el.code.addEventListener('scroll', function () { el.gutter.scrollTop = el.code.scrollTop; });
     el.code.addEventListener('keydown', function (e) {
       if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); run(); }
+      else if (e.key === 'Enter' && e.shiftKey) { e.preventDefault(); runInstantly(); }
     });
     updateGutter();
 
     el.run.addEventListener('click', function () { run(); });
+    el.runInstant.addEventListener('click', function () { runInstantly(); });
 
     // Judge shortcuts: load the level the same way the picker does, plus a starter program.
     var sc = $('shortcuts');
