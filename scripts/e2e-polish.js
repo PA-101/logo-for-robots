@@ -109,6 +109,32 @@ async function main() {
     await p.js("document.querySelector('#coach button').click()");
     await p.waitFor("!!document.querySelector('.coach-head')", 60000);
     check('B4: after a Cancel the coach can search again and finds the fix', (await p.js("document.querySelector('.coach-head').textContent")) === 'SUGGESTED FIX');
+    // ---- B5: visual polish ------------------------------------------------------------------
+    await p.js("localStorage.clear()");
+    await p.open('skipboot');
+    await p.js("document.getElementById('tab-telemetry').click()");
+    const empty1 = await p.js("!document.getElementById('telemetry-empty').hidden && document.getElementById('telemetry-empty').textContent");
+    await p.js(pick('1'));
+    await p.js(refInstant('LFR.levels.getLevel(1).reference'));
+    const glow = await p.js("({ anim: getComputedStyle(document.querySelector('#result-panel .verdict.pass')).animationName, dur: getComputedStyle(document.querySelector('#result-panel .verdict.pass')).animationDuration, emptyHidden: document.getElementById('telemetry-empty').hidden })");
+    check('B5: TELEMETRY has an empty state before a run, hidden once a run has happened', empty1 === 'No run yet. The graph fills in while the robot runs.' && glow.emptyHidden, JSON.stringify([empty1, glow.emptyHidden]));
+    check('B5: a pass gives one brief glow pulse on the RESULT banner', glow.anim === 'pass-glow' && parseFloat(glow.dur) <= 1, JSON.stringify(glow));
+    // Focus and hover states: every control type shows a visible outline on keyboard focus.
+    const focusOf = async (sel) => {
+      await p.js(`document.querySelector(${JSON.stringify(sel)}).focus()`);
+      await key(p, 'Tab'); await key(p, 'Tab', 1);   // keyboard focus, so :focus-visible applies
+      return p.js(`(() => { const n = document.activeElement; const s = getComputedStyle(n); return { id: n.id || n.className, outline: s.outlineStyle + ' ' + s.outlineWidth }; })()`);
+    };
+    const outs = [];
+    for (const sel of ['#run', '#level', '#tab-diagnosis', '#hint-box summary', '[data-speed="1"]']) outs.push(await focusOf(sel));
+    check('B5: buttons, the picker, tabs, the hint and speed buttons show a 2 px focus outline', outs.every((o) => /^solid 2px$/.test(o.outline)), JSON.stringify(outs));
+    const trans = await p.js("['#run', '#level', '#tab-telemetry'].map((s) => getComputedStyle(document.querySelector(s)).transitionDuration.split(',').map(parseFloat)).flat()");
+    check('B5: transitions are at most 200 ms', trans.length > 0 && trans.every((d) => d <= 0.2), JSON.stringify(trans));
+    await p.js("document.getElementById('run').click()");
+    const dis = await p.js("({ level: getComputedStyle(document.getElementById('level')).cursor, seed: document.getElementById('seed').disabled, run: getComputedStyle(document.getElementById('run')).cursor })");
+    check('B5: disabled controls look disabled (not-allowed cursor)', dis.level === 'not-allowed' && dis.run === 'not-allowed' && dis.seed, JSON.stringify(dis));
+    await p.js("document.getElementById('reset').click()");
+    await shot('polish-pass');
     check('no page errors', p.errors.length === 0, p.errors.join(' | '));
   } finally { p.close(); }
   const failed = results.filter((r) => !r.ok).length;

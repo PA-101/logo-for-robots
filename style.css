@@ -221,7 +221,7 @@ option { color: var(--fg); }
   justify-content: center;
   background: var(--bg);
   cursor: pointer;
-  transition: opacity 0.25s ease-out;
+  transition: opacity 0.2s ease-out;
 }
 .boot.done { opacity: 0; pointer-events: none; }
 .boot-inner { text-align: center; }
@@ -422,3 +422,33 @@ option { color: var(--fg); }
 .coach-bar { display: block; width: 100%; height: 10px; margin: 6px 0 8px; accent-color: var(--warn); }
 .coach-bar::-webkit-progress-bar { background: #040a05; border: 1px solid var(--dim); }
 .coach-bar::-webkit-progress-value { background: var(--warn); }
+/* ---- Final polish B5: states, motion and type scale ------------------------------------- */
+/* Every control has the same three states: hover (brighter), keyboard focus (a 2 px outline),
+   and disabled (dim, no pointer). Transitions are subtle and at most 200 ms. */
+.btn, .tab, select, input[type="number"], .why .cause, summary {
+  transition: background-color 0.15s ease-out, border-color 0.15s ease-out, color 0.15s ease-out, box-shadow 0.15s ease-out;
+}
+select:hover:not(:disabled), input[type="number"]:hover:not(:disabled) { border-color: var(--fg); background: #071009; }
+select:focus-visible, input[type="number"]:focus-visible, summary:focus-visible {
+  outline: 2px solid var(--fg); outline-offset: 2px;
+}
+select:disabled, input[type="number"]:disabled { color: var(--dim); border-color: var(--dim); cursor: not-allowed; }
+.why .cause:focus-visible { border-color: var(--fg); outline: 2px solid var(--fg); outline-offset: 1px; }
+.why .cause[aria-pressed="true"]:hover { border-color: var(--fg); }
+.tab:disabled { color: var(--dim); cursor: not-allowed; }
+/* Type scale: 16 px body text (steering), 18 px status, 20 px verdict; 14 px only for code and table headings. */
+.hint-box summary, .coach-note, .seed-note, .boot-skip, .hw-notes h3, .hw-notes ul { font-size: 16px; }
+/* A brief celebration when a run passes: one glow pulse on the RESULT banner. */
+.result-panel.pass .verdict.pass { animation: pass-glow 0.9s ease-out 1; }
+@keyframes pass-glow {
+  0% { text-shadow: 0 0 0 rgba(51, 255, 102, 0); }
+  35% { text-shadow: 0 0 14px rgba(51, 255, 102, 0.9); }
+  100% { text-shadow: var(--glow); }
+}
+.why.flash, .why.flash-pass { animation-duration: 0.2s; }
+/* Reduced motion: no animations, no transitions, no scanlines (the canvases also stop pulsing). */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .screen::after { display: none; }
+}.empty-note { margin: 0 0 8px; color: var(--muted); }
+.empty-note[hidden] { display: none; }

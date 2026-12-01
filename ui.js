@@ -811,6 +811,10 @@
   };
 
   var $ = function (id) { return document.getElementById(id); };
+  // prefers-reduced-motion (defect D6): no goal pulse and no stall blink on the canvases; a stall
+  // then shows as a steady red outline, and the text labels still name it.
+  var motionQuery = root.matchMedia ? root.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  function reducedMotion() { return !!(motionQuery && motionQuery.matches); }
   var el = {};
   var app = {
     level: null, levelId: 1, sim: null, tel: null, speed: 1,
@@ -1002,6 +1006,7 @@
     app.combined = null;
     app.rootType = null;
     if (el.firstSteps) el.firstSteps.hidden = false;   // "No run yet." until the next run ends
+    if (el.teleEmpty) el.teleEmpty.hidden = false;     // and the same empty state in TELEMETRY (B5)
     el.status.setAttribute('data-verdict', '');
     setGuide();
     selectTab(tabForState('ready', app.tab));
@@ -1040,7 +1045,8 @@
     app.lastTime = 0;
     lockEditor(true);
     updateReadout();
-    el.firstSteps.hidden = true;            // the three first-run lines are for before the first run
+    el.firstSteps.hidden = true;            // "No run yet." is for before a run
+    el.teleEmpty.hidden = true;
     setGuide();
     selectTab(tabForState('running', app.tab));
     return true;
@@ -1271,7 +1277,7 @@
 
     // goal: filled cell with a target
     var g = lvl.goal;
-    var pulse = 0.5 + 0.5 * Math.sin(Date.now() / 300);
+    var pulse = reducedMotion() ? 0.5 : 0.5 + 0.5 * Math.sin(Date.now() / 300);
     ctx.fillStyle = COLORS.goal;
     ctx.fillRect(g.x, g.y, g.w, g.h);
     ctx.strokeStyle = COLORS.fg;
@@ -1404,7 +1410,7 @@
   // A small turtle-style robot: shell, head, and two visible wheels.
   function drawRobot(ctx, st, px) {
     var stalled = st.stallTime >= C.STALL_TIME;
-    var blink = Math.floor(Date.now() / 150) % 2 === 0;
+    var blink = reducedMotion() || Math.floor(Date.now() / 150) % 2 === 0;
     ctx.save();
     ctx.translate(st.x, st.y);
     ctx.rotate(st.theta);
@@ -1514,7 +1520,7 @@
     var stripH = (G.h - GRAPH.top - GRAPH.bottom - 2 * GRAPH.gap) / 3;
     var X = function (t) { return x0 + (t - tMin) / (tMax - tMin) * (x1 - x0); };
     var stalledNow = app.sim.state.stallTime >= C.STALL_TIME && app.running;
-    var blink = Math.floor(Date.now() / 160) % 2 === 0;
+    var blink = reducedMotion() || Math.floor(Date.now() / 160) % 2 === 0;
 
     var strips = [
       { name: 'SPEED', unit: 'm/s', key: 'speed', max: b.speedMax, color: COLORS.fg, digits: 1 },
@@ -2177,6 +2183,7 @@
     el.panelDiagnosis = $('panel-diagnosis');
     el.panelTelemetry = $('panel-telemetry');
     el.teleDetail = $('telemetry-detail');
+    el.teleEmpty = $('telemetry-empty');
     app.tab = 'diagnosis';
 
     var opts = hashOptions();

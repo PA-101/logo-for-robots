@@ -53,6 +53,22 @@ async function main() {
     const dpr = await p.js("(() => { const a = document.getElementById('arena'), g = document.getElementById('graph'); return { dpr: devicePixelRatio, a: [a.width, Math.round(a.getBoundingClientRect().width * devicePixelRatio)], g: [g.width, Math.round(g.getBoundingClientRect().width * devicePixelRatio)] }; })()");
     await p.send('Emulation.clearDeviceMetricsOverride');
     check('D4: at device pixel ratio 2 the canvases have 2x pixels', dpr.dpr === 2 && Math.abs(dpr.a[0] - dpr.a[1]) <= 2 && (dpr.g[1] === 0 || Math.abs(dpr.g[0] - dpr.g[1]) <= 2), JSON.stringify(dpr));
+    // D6: with prefers-reduced-motion the arena does not pulse or blink (two draws give the same
+    // pixels), and the CSS turns off the scanlines and the glow and flash animations.
+    await p.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+    await p.open('skipboot');
+    await p.js(pick('1'));
+    await p.js(type('forward 400'));
+    await p.js("document.getElementById('run-instant').click()");
+    const hash = "(() => { const c = document.getElementById('arena'); const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let h = 2166136261; for (let i = 0; i < d.length; i += 7) { h ^= d[i]; h = Math.imul(h, 16777619) >>> 0; } return h; })()";
+    const h1 = await p.js(hash);
+    await p.sleep(470);
+    const h2 = await p.js(hash);
+    const css = await p.js("({ scan: getComputedStyle(document.querySelector('.screen'), '::after').display, why: getComputedStyle(document.getElementById('why')).animationName, cursor: getComputedStyle(document.querySelector('.boot-cursor')).animationName })");
+    await p.send('Emulation.setEmulatedMedia', { features: [] });
+    check('D6: with reduced motion the stalled robot and the goal do not blink or pulse', h1 === h2, h1 + ' vs ' + h2);
+    check('D6: with reduced motion the scanlines, flashes and boot cursor are off', css.scan === 'none' && css.why === 'none' && css.cursor === 'none', JSON.stringify(css));
+
     check('no page errors', p.errors.length === 0, p.errors.join(' | '));
   } finally { p.close(); }
   for (const r of results) console.log((r.ok ? 'ok   ' : 'FAIL ') + r.name + (r.ok || !r.detail ? '' : '  -> ' + r.detail));
