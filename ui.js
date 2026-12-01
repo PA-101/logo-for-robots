@@ -785,7 +785,8 @@
   function loadLevel(key, options) {
     if (typeof key !== 'object' || !key) key = parseLevelKey(key);
     app.applied = false;
-    if (app.levelKey && !app.running) app.store.setProgram(app.levelKey, el.code.value);
+    // No save here: the editor saves on every edit (input), and APPLY and UNDO save explicitly. Saving on
+    // leave would also store text the user never wrote, such as a JUMP TO starter (defect D2).
     if (key.kind === 'challenge') {
       var def = L.gen.generate(key.seed);
       // Built levels do not carry the seed; keep it for the header.
@@ -2018,8 +2019,8 @@
       b.title = s.title;
       b.addEventListener('click', function () {
         if (app.running || coachBusy()) return;
+        // Shows the lesson starter without overwriting the saved program for that level (defect D2).
         loadLevel(parseLevelKey(s.key), { text: s.starter });
-        if (app.levelKey) app.store.setProgram(app.levelKey, s.starter);
       });
       sc.appendChild(b);
     });
