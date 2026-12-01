@@ -419,3 +419,6 @@ option { color: var(--fg); }
 [inert] { opacity: 0.92; }.why .next-level { margin-top: 10px; }
 .seed-passed { color: var(--fg); }
 .seed-passed:empty { display: none; }
+.coach-bar { display: block; width: 100%; height: 10px; margin: 6px 0 8px; accent-color: var(--warn); }
+.coach-bar::-webkit-progress-bar { background: #040a05; border: 1px solid var(--dim); }
+.coach-bar::-webkit-progress-value { background: var(--warn); }

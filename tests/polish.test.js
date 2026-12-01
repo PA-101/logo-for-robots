@@ -59,3 +59,17 @@ test('B3 progressLabel adds a visible text mark, not colour alone', () => {
   assert.strictEqual(ux.progressLabel('1. First Steps', true), '1. First Steps \u2713 passed');
   assert.strictEqual(ux.progressLabel('1. First Steps', false), '1. First Steps');
 });
+
+test('B4 coachProgressView: a determinate bar of changes tried out of the cap', () => {
+  assert.deepStrictEqual(ux.coachProgressView({ tried: 750, cap: 3000 }), { value: 750, max: 3000, pct: 25, text: 'Trying changes... 750 / 3000' });
+  assert.deepStrictEqual(ux.coachProgressView({ tried: 0, cap: 3000 }), { value: 0, max: 3000, pct: 0, text: 'Trying changes... 0 / 3000' });
+  assert.strictEqual(ux.coachProgressView({ tried: 5000, cap: 3000 }).value, 3000, 'never past the cap');
+  assert.deepStrictEqual(ux.coachProgressView(null), { value: 0, max: 1, pct: 0, text: 'Trying changes... 0 / 1' });
+  // The real search reports progress in this shape.
+  const coachMod = require('../coach.js');
+  const s = coachMod.createSearch(levels.getLevel(1), 'forward 200\nright 90\nforward 50');
+  s.step(3);
+  const v = ux.coachProgressView(s.progress);
+  assert.strictEqual(v.max, coachMod.LIMITS.CANDIDATE_CAP);
+  assert.ok(v.value >= 1 && v.value <= v.max);
+});

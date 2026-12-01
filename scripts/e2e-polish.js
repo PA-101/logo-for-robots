@@ -82,6 +82,33 @@ async function main() {
     await p.js("document.getElementById('run-instant').click()");
     check('B3: a failed run adds no mark', (await p.js("localStorage.getItem('lfr.passed')")) === null);
 
+    // ---- B4: coach progress and Cancel ----------------------------------------------------
+    await p.js("localStorage.clear()");
+    await p.open('skipboot');
+    // Seed 150's search takes long enough to cancel in the middle.
+    await p.js(pick('challenge'));
+    await p.js(seedTo(150));
+    await p.js("document.getElementById('run-instant').click()");
+    const failed = await p.js(`({ v: document.getElementById('status').dataset.verdict, code: document.getElementById('code').value, status: document.getElementById('status').textContent, why: document.getElementById('why').textContent.replace(/SUGGEST A FIX[\\s\\S]*$/, '') })`);
+    await p.js("document.querySelector('#coach button').click()");
+    await p.sleep(250);
+    const prog = await p.js("(() => { const b = document.querySelector('#coach progress'); return b ? { max: b.max, value: b.value, text: document.querySelector('.coach-progress').textContent, cancel: !!document.getElementById('coach-cancel'), locked: document.getElementById('code').readOnly } : null; })()");
+    await p.sleep(100);
+    const prog2 = await p.js("(() => { const b = document.querySelector('#coach progress'); return b ? b.value : null; })()");
+    const cancelled0 = await p.js("(() => { const c = document.getElementById('coach-cancel'); if (!c) return false; c.click(); return true; })()");
+    check('B4: while the coach searches there is a determinate progress bar and a Cancel button', prog && prog.max === 3000 && prog.value > 0 && /^Trying changes\.\.\. \d+ \/ 3000$/.test(prog.text) && prog.cancel && prog.locked && (prog2 === null || prog2 >= prog.value), JSON.stringify([prog, prog2]));
+    check('B4: Cancel was clicked while the search was still running', cancelled0);
+    await p.sleep(200);
+    const cancelled = await p.js(`({ v: document.getElementById('status').dataset.verdict, code: document.getElementById('code').value, status: document.getElementById('status').textContent,
+      why: document.getElementById('why').textContent.replace(/SUGGEST A FIX[\\s\\S]*$/, ''), suggest: (document.querySelector('#coach button') || {}).textContent, focus: document.activeElement.textContent,
+      ro: document.getElementById('code').readOnly, run: document.getElementById('run').disabled, ghost: !document.getElementById('legend-ghost').hidden, guide: document.getElementById('guide').textContent })`);
+    check('B4: Cancel leaves the result, the program and the arena as they were, and puts SUGGEST A FIX back (focused)',
+      prog && cancelled.v === failed.v && cancelled.code === failed.code && cancelled.status === failed.status && cancelled.why === failed.why &&
+      cancelled.suggest === 'SUGGEST A FIX' && cancelled.focus === 'SUGGEST A FIX' && !cancelled.ro && !cancelled.run && !cancelled.ghost &&
+      cancelled.guide === 'It failed. See DIAGNOSIS, or try SUGGEST A FIX', JSON.stringify(cancelled).slice(0, 260));
+    await p.js("document.querySelector('#coach button').click()");
+    await p.waitFor("!!document.querySelector('.coach-head')", 60000);
+    check('B4: after a Cancel the coach can search again and finds the fix', (await p.js("document.querySelector('.coach-head').textContent")) === 'SUGGESTED FIX');
     check('no page errors', p.errors.length === 0, p.errors.join(' | '));
   } finally { p.close(); }
   const failed = results.filter((r) => !r.ok).length;

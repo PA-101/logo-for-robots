@@ -539,6 +539,14 @@
     return 'Next level: Level ' + key.id + (def && def.name ? ': ' + def.name : '');
   }
 
+  // The coach progress bar (B4): changes tried out of the search cap, as text and as a bar.
+  function coachProgressView(progress) {
+    var p = progress || {};
+    var cap = typeof p.cap === 'number' && p.cap > 0 ? p.cap : 1;
+    var tried = typeof p.tried === 'number' && p.tried > 0 ? Math.min(p.tried, cap) : 0;
+    return { value: tried, max: cap, pct: Math.round(100 * tried / cap), text: 'Trying changes... ' + tried + ' / ' + cap };
+  }
+
   // Legend word for the level's slippery floor: 'ice' (grip below 0.2), 'slick floor', or null
   // when the level has none, so the legend never names a floor the arena does not draw.
   function floorLegend(level) {
@@ -742,6 +750,7 @@
     levelKeyString: levelKeyString,
     statusStrip: statusStrip,
     floorLegend: floorLegend,
+    coachProgressView: coachProgressView,
     parsePassed: parsePassed,
     progressLabel: progressLabel,
     nextLevelKey: nextLevelKey,
@@ -1865,7 +1874,9 @@
   // The coach tries small changes to the numbers in the program and simulates each one.
   function coachBusy() { return !!(app.coach && !app.coach.search.done); }
 
-  function addCoachButton(box) {
+  function addCoachButton(box) { box.appendChild(coachStartBox()); }
+  // The coach area before a search: SUGGEST A FIX and one line about what it does.
+  function coachStartBox() {
     var wrap = document.createElement('div');
     wrap.className = 'coach';
     wrap.id = 'coach';
@@ -1879,7 +1890,20 @@
     note.textContent = 'The coach tries small changes to your distances, turns and waits, and simulates each one.';
     wrap.appendChild(btn);
     wrap.appendChild(note);
-    box.appendChild(wrap);
+    return wrap;
+  }
+
+  // Cancel (B4): drop the search and put SUGGEST A FIX back. The run's result, the editor text and
+  // the arena are left exactly as they were; nothing was applied.
+  function cancelCoach() {
+    if (!coachBusy()) return;
+    app.coach = null;
+    var box = coachBox();
+    var fresh = coachStartBox();
+    if (box) box.parentNode.replaceChild(fresh, box);
+    lockEditor(false);
+    setGuide();
+    fresh.querySelector('button').focus();
   }
 
   function startCoach() {
@@ -1906,12 +1930,30 @@
   function renderCoachProgress() {
     var box = coachBox();
     if (!box) return;
-    var p = app.coach.search.progress;
-    box.textContent = '';
-    var line = document.createElement('p');
-    line.className = 'coach-progress';
-    line.textContent = 'Trying changes... ' + p.tried + ' / ' + p.cap;
-    box.appendChild(line);
+    var v = coachProgressView(app.coach.search.progress);
+    // Built once per search, then only the numbers change (so focus on Cancel is kept).
+    var bar = box.querySelector('progress');
+    if (!bar) {
+      box.textContent = '';
+      var line = document.createElement('p');
+      line.className = 'coach-progress';
+      bar = document.createElement('progress');
+      bar.className = 'coach-bar';
+      bar.setAttribute('aria-label', 'Coach search progress');
+      var cancel = document.createElement('button');
+      cancel.type = 'button';
+      cancel.id = 'coach-cancel';
+      cancel.className = 'btn small';
+      cancel.textContent = 'Cancel';
+      cancel.title = 'Stop the search; nothing is changed';
+      cancel.addEventListener('click', cancelCoach);
+      box.appendChild(line);
+      box.appendChild(bar);
+      box.appendChild(cancel);
+    }
+    box.querySelector('.coach-progress').textContent = v.text;
+    bar.max = v.max;
+    bar.value = v.value;
   }
 
   function finishCoach() {
