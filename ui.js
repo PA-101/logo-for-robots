@@ -710,8 +710,9 @@
   }
 
   // ---- canvas helpers ---------------------------------------------------
+  function canvasDpr() { return Math.max(1, Math.min(3, root.devicePixelRatio || 1)); }
   function setupCanvas(canvas, cssW, cssH) {
-    var dpr = Math.max(1, Math.min(3, root.devicePixelRatio || 1));
+    var dpr = canvasDpr();
     canvas.style.width = cssW + 'px';
     canvas.style.height = cssH + 'px';
     canvas.width = Math.round(cssW * dpr);
@@ -1898,7 +1899,8 @@
   // Keeps canvas pixel sizes matched to their containers (layout can change after load).
   function fitCanvases() {
     var gw = el.graph.parentNode.clientWidth;
-    if (gw && Math.abs(gw - app.graph.w) > 0.5) app.graph = setupCanvas(el.graph, gw, app.graph.h);
+    // Rebuild on a size change or a pixel-ratio change (a window moved to a high-DPI screen; defect D4).
+    if (gw && (Math.abs(gw - app.graph.w) > 0.5 || app.graph.dpr !== canvasDpr())) app.graph = setupCanvas(el.graph, gw, app.graph.h);
     sizeArena();
   }
 
@@ -1912,7 +1914,7 @@
     var top = screenRect.top + (root.scrollY || 0);
     var avail = (root.innerHeight || 900) - top - below - 16;   // body bottom padding 12 px, borders
     var h = arenaHeight(w, app.level.width, app.level.height, avail);
-    if (!app.arena || Math.abs(w - app.arena.w) > 0.5 || Math.abs(h - app.arena.h) > 0.5) {
+    if (!app.arena || Math.abs(w - app.arena.w) > 0.5 || Math.abs(h - app.arena.h) > 0.5 || app.arena.dpr !== canvasDpr()) {
       app.arena = setupCanvas(el.arena, w, h);
     }
   }
