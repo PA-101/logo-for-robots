@@ -38,7 +38,10 @@ const STATES = [
   { name: 'commands-open', hash: 'skipboot', act: "document.getElementById('commands-btn').click();", wait: 200 },
   { name: 'marker', hash: 'autorun&level=1&t=30&code=' + enc('forward 400'), verdict: 'FAIL', act: "document.querySelector('#why .cause').click();", wait: 300 },
   { name: 'bumper-ready', hash: 'skipboot&level=8' },
-  { name: 'long-program', hash: 'skipboot&code=' + enc(LONG) }
+  { name: 'long-program', hash: 'skipboot&code=' + enc(LONG) },
+  // R17: the "New: ..." banner (level 4 introduces ice) and the component card dialog.
+  { name: 'intro-banner', hash: 'skipboot&level=4' },
+  { name: 'components', hash: 'skipboot&level=4', act: "document.getElementById('components-btn').click();", wait: 300 }
 ];
 
 // In-page checks. Returns a list of issue strings.
@@ -71,6 +74,11 @@ const CHECKS = `(() => {
     const need = ctx.measureText(text).width + (parseFloat(s.letterSpacing) || 0) * text.length;
     if (need > room + 1) issues.push('select label clipped ' + name(el) + ' "' + text + '" (' + Math.round(need) + ' > ' + Math.round(room) + ' px)');
   });
+  // R17.6: the arena's margin pattern never touches the maze (ui.js records the smallest gap in CSS px).
+  const mc = document.getElementById('arena') && document.getElementById('arena').getAttribute('data-margin-clear');
+  if (mc && mc !== 'none' && !(parseFloat(mc) >= 0)) issues.push('margin pattern touches the maze (gap ' + mc + ' px)');
+  // R17.9: at 1366x768 (100%) the page never scrolls, whatever the window rule above says.
+  if (window.innerWidth === 1366 && de.scrollHeight > window.innerHeight + 1) issues.push('page scrolls at 1366x768: ' + de.scrollHeight + ' px');
   // elements outside their panel
   document.querySelectorAll('.panel').forEach((p) => {
     const pr = p.getBoundingClientRect();
@@ -99,7 +107,8 @@ const CHECKS = `(() => {
   document.querySelectorAll('canvas').forEach((c) => {
     if (!vis(c)) return;   // the graph sits in a tab that may be hidden
     const r = c.getBoundingClientRect();
-    if (r.width < 280 || r.height < 200) issues.push('canvas ' + name(c) + ' is small: ' + Math.round(r.width) + 'x' + Math.round(r.height));
+    // The component card diagram (R17.4) is small on purpose; the size rule is for the arena and graph.
+    if (c.id !== 'comp-diagram' && (r.width < 280 || r.height < 200)) issues.push('canvas ' + name(c) + ' is small: ' + Math.round(r.width) + 'x' + Math.round(r.height));
     const dpr = window.devicePixelRatio || 1;
     const sx = c.width / (r.width * dpr), sy = c.height / (r.height * dpr);
     if (Math.abs(sx - sy) > 0.03) issues.push('canvas ' + name(c) + ' is stretched (x ' + sx.toFixed(2) + ', y ' + sy.toFixed(2) + ')');

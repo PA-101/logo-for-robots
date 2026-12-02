@@ -175,8 +175,8 @@ test('arena height never exceeds the room available, but keeps a usable minimum'
 test('the arena column takes the spare width', () => {
   assert.ok(/grid-template-columns: calc\(36ch \+ 3\.2em \+ 64px\) minmax\(360px, 1fr\) minmax\(300px, 340px\)/.test(css));
   assert.ok(/\.gutter \{[^}]*min-width: 3\.2em/.test(css), 'the column formula assumes a 3.2em gutter');
-  const narrow = css.slice(css.indexOf('@media (max-width: 1440px)'), css.indexOf('@media (max-width: 1180px)'));
-  assert.ok(narrow.length > 0 && !/grid-template-columns|grid-column/.test(narrow), 'no zone moves below 1440 px');
+  const narrow = css.slice(css.indexOf('@media (max-width: 1680px)'), css.indexOf('@media (max-width: 1180px)'));
+  assert.ok(narrow.length > 0 && !/grid-template-columns|grid-column/.test(narrow), 'no zone moves between 1680 and 1180 px');
   const below = css.slice(css.indexOf('@media (max-width: 1180px)'));
   assert.ok(/main \{ grid-template-columns: calc\(36ch \+ 3\.2em \+ 64px\) minmax\(320px, 1fr\); \}/.test(below), 'the left column keeps its width');
 });

@@ -44,8 +44,8 @@ main {
   gap: 16px;
   align-items: start;
 }
-@media (max-width: 1440px) {
-  .tagline { display: none; }   /* keeps the header and JUMP TO on one line */
+@media (max-width: 1680px) {
+  .tagline { display: none; }   /* keeps the header, the chapter badge and JUMP TO on one line (R17: 1440 -> 1680 px) */
 }
 /* Narrow windows (125% or 150% zoom on a 1366 px screen): the right zone moves below. */
 @media (max-width: 1180px) {

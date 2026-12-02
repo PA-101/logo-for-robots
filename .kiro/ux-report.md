@@ -348,3 +348,8 @@ All 13 findings were fixed in one commit, in severity order. Each is checked by 
 |---|---|---|---|
 | tests/ux2.test.js | `tabForState('pass', 'diagnosis') === 'telemetry'` | `tabForState('pass', 'diagnosis') === 'diagnosis'` and `tabForState('pass', 'telemetry') === 'diagnosis'` | B2: the Next level button must be visible after a pass |
 | scripts/e2e-ux.js | after a pass the TELEMETRY tab is selected | after a pass DIAGNOSIS is selected, the panel heading is RESULT, and the Next level button exists; the guide text is unchanged | B2 |
+## Final GUI run (R17): replaced assertions and audit rule changes
+
+- `tests/ui.test.js` "the arena column takes the spare width": the media block it reads starts at `@media (max-width: 1680px)` instead of `1440px`. The tagline now hides below 1680 px, because the chapter badge and "Levels passed N/9" joined the header and the row wrapped to two lines at 1920x1080 and 125% zoom (found by the visual audit). The assertion is the same, no grid change inside that block, over a wider range (1680 to 1180 px instead of 1440 to 1180), so it is at least as strict.
+- `scripts/audit.js`: the "canvas is small" rule (under 280x200 px) now skips `#comp-diagram`, the 160x90 component-card diagram that R17.4 asks for. The rule still applies to the arena and the graph, and the "stretched canvas" rule still applies to every canvas, including the diagram.
+- `scripts/audit.js` gains two checks: the arena margin pattern never touches the maze (`data-margin-clear` at least 0 px), and the page never scrolls at 1366x768. It also gains two states: `intro-banner` and `components`.
