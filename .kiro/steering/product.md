@@ -23,11 +23,12 @@ In scope:
 - "Why did it fail?" panel.
 - Auto-Fix Coach: a deterministic search that tries small numeric edits and simulates each one. It is never described as AI.
 - Run, Reset and a speed control.
+- Chapter colour themes, a "Levels passed N/9" count, and component introduction cards (one per mechanic, shown the first time a level uses it, reopened from COMPONENTS).
 - A title, objective and hint for every level; quick-jump buttons for judges.
 - Export of a program to plain microcontroller C++ (uncalibrated timing, no brand names).
 - Developer tooling that is not shipped: an MCP server in `tools/sim-mcp/` and Kiro hooks.
 
-Remembering work: the app remembers the last level used, each level's program and which levels were passed in the browser's localStorage (R15.15). There are no accounts and no server, and storage is never required: if it is missing or blocked, the app still works and simply forgets on reload.
+Remembering work: the app remembers the last level used, each level's program, which levels were passed and which component cards were seen in the browser's localStorage (R15.15). There are no accounts and no server, and storage is never required: if it is missing or blocked, the app still works and simply forgets on reload.
 
 Out of scope: sound, 3D graphics, accounts, saving to files or a server, mobile layout, AI models, multiplayer. Do not add them.
 

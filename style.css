@@ -348,7 +348,8 @@ option { color: var(--fg); }
 .export-dialog[open] { overflow: auto; }
 
 /* ---- UX redesign: guide line, popover, tabs ------------------------------ */
-.editor { height: clamp(180px, calc(100vh - 322px), 560px); }
+/* 360px: header, guide, controls, speed and two rows of left tools (COMPONENTS joined them, R17). */
+.editor { height: clamp(180px, calc(100vh - 360px), 560px); }
 .guide { margin: 0 0 8px; min-height: 2.8em; color: var(--fg); }   /* two lines reserved, so the editor never moves */
 .guide.fail { color: var(--fail-text); text-shadow: none; }
 .btn.secondary { border-color: var(--dim); color: var(--muted); text-shadow: none; padding: 4px 12px; }
@@ -452,3 +453,49 @@ select:disabled, input[type="number"]:disabled { color: var(--dim); border-color
   .screen::after { display: none; }
 }.empty-note { margin: 0 0 8px; color: var(--muted); }
 .empty-note[hidden] { display: none; }
+
+/* ---- chapter themes and component cards (R17) ----------------------------------------------
+   Each chapter's accent colours the panel borders, the level title, the RESULT heading, the arena
+   frame and the chapter badge. Accents are 7:1 or better as text on the panel (tests/gui.test.js);
+   --accent-dim is for borders only. Warnings and failures keep their own colours and labels. */
+body { --accent: #33ff66; --accent-dim: #1a7a33; }
+body[data-chapter="basics"] { --accent: #33ff66; --accent-dim: #1a7a33; }
+body[data-chapter="grip"] { --accent: #5ce1ff; --accent-dim: #1d6c7c; }
+body[data-chapter="bumpers"] { --accent: #ffb000; --accent-dim: #7a5600; }
+body[data-chapter="challenge"] { --accent: #d9a0ff; --accent-dim: #6a4a8a; }
+main > .panel { border-color: var(--accent-dim); }
+#arena-panel .screen { border-color: var(--accent); box-shadow: 0 0 8px var(--accent-dim); }
+.level-title { color: var(--accent); }
+.result-panel.pass #result-head, .result-panel:not(.pass):not(.fail) #result-head { color: var(--accent); }   /* a failure keeps its red heading */
+/* Header: the badge and the count stack in two short lines, so the header stays one row at 1366 px. */
+.chapter-info { display: flex; flex-direction: column; align-self: center; line-height: 1.2; }
+.chapter-badge { color: var(--accent); border-left: 3px solid var(--accent); padding-left: 6px; letter-spacing: 0.04em; text-shadow: none; }
+.passed-count { color: var(--muted); padding-left: 9px; text-shadow: none; }
+/* The left tools wrap to a second row with COMPONENTS (it still fits 1366x768). */
+.left-tools { row-gap: 6px; }
+/* The "New: ..." banner in the objective area: one line, with "learn more" and DISMISS. */
+.intro-banner { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin: 4px 0 2px; padding: 2px 6px;
+  border: 1px dashed var(--accent-dim); }
+.intro-banner[hidden] { display: none; }
+.intro-text { color: var(--accent); text-shadow: none; }
+.intro-sep { color: var(--muted); white-space: pre; margin: 0 -8px; }
+.linkish { font: inherit; color: var(--fg); background: none; border: 0; padding: 0 2px; text-decoration: underline; cursor: pointer; text-shadow: none; }
+.linkish:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+.linkish:hover { color: #9dffb8; }
+.intro-dismiss { margin-left: auto; }
+.components-dialog { width: min(720px, 92vw); }
+.comp-body { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
+.comp-list { display: flex; flex-direction: column; gap: 6px; min-width: 15em; }
+.comp-list .btn { text-align: left; letter-spacing: 0.02em; }
+.comp-list .btn[aria-pressed="true"] { border-color: var(--fg); background: rgba(51, 255, 102, 0.16); }
+.comp-card { flex: 1; min-width: 16em; }
+.comp-title { margin: 0 0 6px; font-size: 18px; font-weight: normal; letter-spacing: 0.06em; color: var(--fg); }
+.comp-sentence { margin: 0 0 8px; }
+.comp-diagram { display: block; width: 160px; height: 90px; border: 1px solid var(--dim); background: #030603; }
+.comp-example { margin: 8px 0; color: var(--muted); }
+.comp-example code { color: var(--fg); font: inherit; }
+.comp-actions { display: flex; gap: 8px; }
+.comp-status { margin: 6px 0 0; min-height: 1.4em; color: var(--muted); text-shadow: none; }
+@media (prefers-reduced-motion: reduce) {
+  .result-panel.pass .verdict.pass { text-shadow: 0 0 10px rgba(51, 255, 102, 0.8); }
+}

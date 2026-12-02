@@ -147,3 +147,9 @@ Rule for every task below: all existing tests stay green, and `tests/compat.test
 - [x] 48. **Visual audit (ux2).** All states at 1366x768 and 1920x1080, at 100, 125 and 150 percent; fix what is found; screenshots in `docs/screenshots/ux2/`. _R15.1, R15.11, R15.14_
 - [x] 49. **MCP through Kiro and hook notes.** Call the three tools through Kiro and append the raw results to `docs/mcp-proof.md`; reword the hook notes. _R14.8_
 - [x] 50. **Docs.** README and write-up notes. _R15_
+## Chapter themes and component cards (R17), in this order
+- [ ] 51. **Chapter themes.** `chapterTheme`, `passedCount`, CSS accent variables, header badge and "Levels passed N/9". Tests for the helpers and contrast of every accent. _R17.1, R17.2_
+- [ ] 52. **Component cards.** `MECHANICS`, `mechanicsOf`, `newMechanics`, `introQueue`, `parseSeen`, `appendLine`, the banner, the COMPONENTS dialog, Try this line and UNDO. Unit tests and a browser check (shown once, dismiss, reopen, insert, undo). _R17.3 to R17.5_
+- [ ] 53. **Arena polish.** Margin patterns, shell glow, trail by speed. Unit tests for the helpers; the audit checks that the pattern never touches the maze. _R17.6, R17.7_
+- [ ] 54. **Pass celebration.** `burstParticles`, the goal-clipped burst and the still frame under reduced motion. _R17.8_
+- [ ] 55. **Audit and screenshots.** New audit checks, before and after screenshots in `docs/screenshots/gui-final/`. _R17.9_

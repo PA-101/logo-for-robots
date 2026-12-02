@@ -17,6 +17,10 @@
   <header class="top">
     <h1>LOGO FOR ROBOTS</h1>
     <p class="tagline">Program a turtle. Meet the real robot.</p>
+    <div class="chapter-info">
+      <span id="chapter-badge" class="chapter-badge" title="The chapter of this level"></span>
+      <span id="passed-count" class="passed-count">Levels passed 0/9</span>
+    </div>
     <div class="shortcut-row">
       <span class="label">JUMP TO</span>
       <div id="shortcuts" class="shortcuts" role="group" aria-label="Quick jumps"></div>
@@ -48,7 +52,7 @@
       <div id="messages" class="messages" role="status" aria-live="polite"></div>
 
       <div class="left-tools">
-        <button id="commands-btn" type="button" class="btn secondary" aria-expanded="false" aria-controls="commands-pop">COMMANDS</button>
+        <button id="commands-btn" type="button" class="btn secondary" aria-expanded="false" aria-controls="commands-pop">COMMANDS</button><button id="components-btn" type="button" class="btn secondary" title="What motors, ice, power, sensors, the bumper, layouts and generated levels do">COMPONENTS</button>
         <button id="export" type="button" class="btn secondary" title="Turn this program into microcontroller code">Export code</button>
         <button id="demo" type="button" class="btn secondary demo-btn" aria-pressed="false" title="Play a tour of this level (up to about 40 s): its buggy starter, the diagnosis and the coach&#39;s fix. Your program stays.">Watch demo</button>
         <div id="commands-pop" class="popover" role="dialog" aria-label="Commands" hidden>
@@ -88,6 +92,10 @@
       <div class="objective-box">
         <p id="level-title" class="level-title"></p>
         <p id="level-objective" class="objective"></p>
+        <div id="intro-banner" class="intro-banner" hidden>
+          <span id="intro-text" class="intro-text"></span><span class="intro-sep" aria-hidden="true"> - </span><button id="intro-more" type="button" class="linkish">learn more</button>
+          <button id="intro-dismiss" type="button" class="btn small intro-dismiss" title="Hide this until you open it from COMPONENTS">DISMISS</button>
+        </div>
         <details id="hint-box" class="hint-box">
           <summary>HINT</summary>
           <p id="level-hint" class="hint"></p>
@@ -177,6 +185,29 @@
     </details>
     <p id="export-status" class="export-status" role="status" aria-live="polite"></p>
     <textarea id="export-code" class="export-code" readonly spellcheck="false" wrap="off" aria-label="Exported code"></textarea>
+  </dialog>
+
+  <dialog id="components-dialog" class="export-dialog components-dialog" aria-labelledby="components-title">
+    <div class="export-head">
+      <h2 id="components-title">COMPONENTS</h2>
+      <div class="export-actions">
+        <button id="components-close" type="button" class="btn">CLOSE</button>
+      </div>
+    </div>
+    <div class="comp-body">
+      <div id="comp-list" class="comp-list" role="group" aria-label="Components"></div>
+      <article id="comp-card" class="comp-card" aria-live="polite">
+        <h3 id="comp-title" class="comp-title"></h3>
+        <p id="comp-sentence" class="comp-sentence"></p>
+        <canvas id="comp-diagram" class="comp-diagram" width="160" height="90" aria-hidden="true"></canvas>
+        <p class="comp-example">Example: <code id="comp-example"></code></p>
+        <div class="comp-actions">
+          <button id="comp-try" type="button" class="btn primary">Try this line</button>
+          <button id="comp-undo" type="button" class="btn" hidden>UNDO</button>
+        </div>
+        <p id="comp-status" class="comp-status" role="status" aria-live="polite"></p>
+      </article>
+    </div>
   </dialog>
 
   <script src="lang.js"></script>

@@ -1,4 +1,4 @@
-﻿# Visual design
+# Visual design
 
 ## Look
 Retro phosphor-green terminal on a near-black background.
@@ -14,6 +14,16 @@ Retro phosphor-green terminal on a near-black background.
 | Failure text (so red text keeps 7:1 contrast; `#ff3b30` stays for graphics and borders) | `#ff8a80` |
 | Line numbers | `#46b866` |
 | Goal zone | `#33ff66` outline with faint fill |
+
+## Chapter accents (R17)
+| Chapter | Accent |
+|---|---|
+| Basics | `#33ff66` phosphor green |
+| Grip and Power | `#5ce1ff` ice cyan |
+| Bumpers | `#ffb000` caution amber |
+| Challenge | `#d9a0ff` violet |
+
+The accent colours panel borders, the level title, the RESULT heading, the arena frame and the chapter badge. It is decoration: the badge always names the chapter in text, and warnings and failures keep their own colours and labels.
 
 ## Rules
 - Monospace font stack: `"Cascadia Mono", Consolas, "Courier New", monospace`.
@@ -31,4 +41,7 @@ Retro phosphor-green terminal on a near-black background.
 - Ice is drawn like slick floor but with a lighter hatch, and the legend says "ice". The front bumper is an arc drawn amber while pressed.
 - The level picker groups levels under chapter headings. The Challenge seed row uses text buttons (PREV, NEXT) and always shows the seed number.
 - Layout results are chips with text (`A PASS`, `B FAIL`), not color alone.
+- Component cards (R17): a one-line "New: ..." banner in the objective area and a COMPONENTS button beside COMMANDS. Card diagrams are drawn with code and contain no text.
+- Arena decoration only in the margin outside the maze, never on floor cells and never as diagonal hatching (that is how ice and slick floor look).
+- A pass may play a particle burst inside the goal zone for at most 1.2 s; with reduced motion it is a still drawing.
 - 2D only. No 3D, no sound.

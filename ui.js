@@ -381,8 +381,9 @@
     return {
       getProgram: get('getProgram'), getLastLevel: get('getLastLevel'),
       getPassed: function () { return typeof s.getPassed === 'function' ? s.getPassed() : []; },
+      getSeen: function () { return typeof s.getSeen === 'function' ? s.getSeen() : []; },
       setProgram: function () { return false; }, setLastLevel: function () { return false; },
-      addPassed: function () { return false; }
+      addPassed: function () { return false; }, addSeen: function () { return false; }
     };
   }
 
@@ -396,7 +397,7 @@
     rec.tel.record(sim.state, rec.stepIndex);
     var st = sim.state;
     if (rec.stepIndex % 3 === 0) {
-      rec.trail.push({ x: st.x, y: st.y, t: st.t });
+      rec.trail.push({ x: st.x, y: st.y, t: st.t, v: st.v });   // v: the trail is brighter where it was faster (R17.7)
       if (rec.trail.length > 900) rec.trail.shift();
       // The whole run, kept for cause markers and the suggested-path ghost (R15.11).
       if (rec.track) rec.track.push({ x: st.x, y: st.y, t: st.t });
@@ -650,6 +651,13 @@
         var k = String(key), list = parsePassed(get('passed'));
         if (list.indexOf(k) >= 0) return true;
         return set('passed', JSON.stringify(list.concat([k])));
+      },
+      // Component cards seen (R17.5): a JSON list of mechanic ids.
+      getSeen: function () { return parseSeen(get('seen')); },
+      addSeen: function (id) {
+        var k = String(id), list = parseSeen(get('seen'));
+        if (list.indexOf(k) >= 0) return true;
+        return set('seen', JSON.stringify(list.concat([k])));
       }
     };
   }
@@ -721,6 +729,160 @@
     return note ? (hint ? hint + ' ' : '') + note.charAt(0).toUpperCase() + note.slice(1) : hint;
   }
 
+  // ---- chapter themes, component cards and arena polish (R17, pure) -------
+  // Each chapter's accent (7:1 or better as text on the panel background, checked by a test).
+  var CHAPTER_THEMES = {
+    basics: { id: 'basics', name: 'Basics', accent: '#33ff66' },
+    grip: { id: 'grip', name: 'Grip and Power', accent: '#5ce1ff' },
+    bumpers: { id: 'bumpers', name: 'Bumpers', accent: '#ffb000' },
+    challenge: { id: 'challenge', name: 'Challenge', accent: '#d9a0ff' }
+  };
+  function chapterTheme(level) {
+    if (level && level.chapter === 'challenge') return CHAPTER_THEMES.challenge;
+    var ch = level ? level.chapter : 1;
+    return ch === 2 ? CHAPTER_THEMES.grip : ch === 3 ? CHAPTER_THEMES.bumpers : CHAPTER_THEMES.basics;
+  }
+  // How many of the 9 handpicked levels are in the passed list.
+  function passedCount(passed) {
+    var list = Array.isArray(passed) ? passed : [];
+    var n = 0;
+    for (var i = 1; i <= 9; i++) if (list.indexOf(String(i)) >= 0) n++;
+    return n;
+  }
+  function passedText(n) { return 'Levels passed ' + n + '/9'; }
+
+  // The mechanics a component card introduces, in order. Every example line parses (tested).
+  var MECHANICS = [
+    { id: 'motors', name: 'Motors and battery', title: 'MOTORS AND BATTERY',
+      sentence: 'Motors lose torque as they speed up, a stalled motor draws its maximum current, and the battery sags under load and runs flat.',
+      example: 'forward 100' },
+    { id: 'ice', name: 'Ice patches', title: 'ICE PATCHES',
+      sentence: 'Ice grips the wheels weakly, so wheels driven too hard spin and the robot slides instead of going where the program expects.',
+      example: 'power 60' },
+    { id: 'power', name: 'The power command', title: 'THE POWER COMMAND',
+      sentence: 'power N drives at N percent from that line on (10 to 100), and lower power asks the floor for less force, so the wheels keep their grip.',
+      example: 'power 70' },
+    { id: 'wall-ahead', name: 'The wall-ahead sensor', title: 'THE WALL-AHEAD SENSOR',
+      sentence: 'The distance sensor looks straight ahead, and if wall-ahead runs its block only when a wall is less than 35 cm away.',
+      example: 'if wall-ahead [ left 90 ]' },
+    { id: 'bumper', name: 'The bumper', title: 'THE BUMPER',
+      sentence: 'The front bumper closes when the robot touches a wall, so until-bump can drive forward without knowing how far the wall is.',
+      example: 'until-bump' },
+    { id: 'layouts', name: 'Layouts A, B and C', title: 'LAYOUTS A, B AND C',
+      sentence: 'This level comes in three layouts with different lengths, and the program must pass all of them, so a measured distance is not enough.',
+      example: 'back 15' },
+    { id: 'challenge', name: 'Generated levels', title: 'GENERATED CHALLENGE LEVELS',
+      sentence: 'Challenge levels are made from a seed from 1 to 150, each built together with a solution along the same path, so every seed can be solved.',
+      example: 'forward 50' }
+  ];
+  var MECHANIC_IDS = MECHANICS.map(function (m) { return m.id; });
+  function mechanicById(id) {
+    for (var i = 0; i < MECHANICS.length; i++) if (MECHANICS[i].id === id) return MECHANICS[i];
+    return null;
+  }
+  // What a level uses, read from its map and its reference program, in MECHANICS order.
+  function mechanicsOf(level, layouts) {
+    if (!level) return [];
+    var ref = String(level.reference || '').replace(/;[^\n]*/g, '').toLowerCase();
+    var multi = (Array.isArray(layouts) && layouts.length > 1) || level.layoutCount > 1;
+    var icy = floorLegend(level) === 'ice' || (Array.isArray(layouts) && layouts.some(function (l) { return floorLegend(l) === 'ice'; }));
+    var has = {
+      motors: true,
+      ice: icy,
+      power: /(^|\s)power\s/.test(ref),
+      'wall-ahead': /wall-ahead/.test(ref),
+      bumper: /until-bump|(^|\s)bumped(\s|$)/.test(ref),
+      layouts: multi,
+      challenge: level.chapter === 'challenge'
+    };
+    return MECHANIC_IDS.filter(function (id) { return has[id]; });
+  }
+  // The mechanics a level introduces: what it uses that no earlier handpicked level used. A challenge
+  // seed introduces "challenge". levels: { getLevel, getLayouts }.
+  function newMechanics(level, layouts, levels) {
+    if (!level) return [];
+    if (level.chapter === 'challenge') return ['challenge'];
+    var before = {};
+    for (var id = 1; id < level.id; id++) {
+      var l = levels.getLevel(id);
+      mechanicsOf(l, levels.getLayouts(id)).forEach(function (m) { before[m] = true; });
+    }
+    return mechanicsOf(level, layouts).filter(function (m) { return !before[m]; });
+  }
+  function introQueue(newOnes, seen) {
+    var s = Array.isArray(seen) ? seen : [];
+    return (Array.isArray(newOnes) ? newOnes : []).filter(function (m) { return s.indexOf(m) < 0; });
+  }
+  // The stored list of seen cards: known ids only, each once; anything else gives an empty or cleaned list.
+  function parseSeen(raw) {
+    if (typeof raw !== 'string' || raw.length > 4000) return [];
+    var v;
+    try { v = JSON.parse(raw); } catch (e) { return []; }
+    if (!Array.isArray(v)) return [];
+    var out = [];
+    v.forEach(function (k) { if (typeof k === 'string' && MECHANIC_IDS.indexOf(k) >= 0 && out.indexOf(k) < 0) out.push(k); });
+    return out;
+  }
+  function bannerText(id) { var m = mechanicById(id); return m ? 'New: ' + m.name : ''; }
+  // "Try this line": the program with the line added at the end, on a line of its own.
+  function appendLine(text, line) {
+    var t = typeof text === 'string' ? text : '';
+    var l = String(line);
+    if (t === '' || /\n$/.test(t)) return t + l;
+    return t + '\n' + l;
+  }
+
+  // Arena decoration: one small shape per chapter, never diagonal hatching (that is ice and slick floor)
+  // and never a short bar (that is the skid-mark swatch). Bumpers get small caution triangles.
+  function marginPattern(themeId) {
+    return { basics: 'dots', grip: 'plus', bumpers: 'triangles', challenge: 'rings' }[themeId] || 'dots';
+  }
+  // Centres for the margin pattern: a grid of step px over the canvas, keeping only points whose whole
+  // mark (radius r) stays at least gap px outside the maze rectangle. rect: { x, y, w, h } in CSS px.
+  function marginPoints(canvasW, canvasH, rect, step, r, gap) {
+    var out = [];
+    var s = step > 0 ? step : 18, rad = r || 0, g = gap || 0;
+    for (var y = s / 2; y < canvasH; y += s) {
+      for (var x = s / 2; x < canvasW; x += s) {
+        var outside = x + rad + g < rect.x || x - rad - g > rect.x + rect.w || y + rad + g < rect.y || y - rad - g > rect.y + rect.h;
+        if (outside && x - rad >= 0 && y - rad >= 0 && x + rad <= canvasW && y + rad <= canvasH) out.push({ x: x, y: y });
+      }
+    }
+    return out;
+  }
+  // The shell glow follows the battery: bright when full, faint when nearly flat.
+  function shellGlow(chargeFraction) {
+    var f = Math.max(0, Math.min(1, Number(chargeFraction) || 0));
+    return { blur: 2 + 12 * f, alpha: 0.25 + 0.75 * f };
+  }
+  // Trail brightness follows speed: faster segments are brighter.
+  function trailAlpha(speed, maxSpeed) {
+    var f = maxSpeed > 0 ? Math.max(0, Math.min(1, Math.abs(Number(speed) || 0) / maxSpeed)) : 0;
+    return 0.2 + 0.8 * f;
+  }
+  // Pass celebration: fixed directions, speeds and sizes from a seeded generator (no Math.random).
+  var BURST_MS = 1200;
+  function burstParticles(seed, n) {
+    var a = (seed >>> 0) || 1, out = [];
+    var rnd = function () {
+      a = (a + 0x6D2B79F5) >>> 0;
+      var t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    for (var i = 0; i < n; i++) out.push({ angle: (i + rnd()) / n * Math.PI * 2, speed: 0.4 + 0.6 * rnd(), size: 1.5 + 2 * rnd() });
+    return out;
+  }
+  // Where the burst is at elapsed ms: distance as a fraction of its reach, and its opacity. Still under
+  // reduced motion (a fixed frame), and over after BURST_MS.
+  function burstState(elapsedMs, reduced) {
+    if (reduced) return { on: true, reach: 0.7, alpha: 0.8 };
+    if (!(elapsedMs >= 0) || elapsedMs > BURST_MS) return { on: false, reach: 0, alpha: 0 };
+    var f = elapsedMs / BURST_MS;
+    return { on: true, reach: 1 - Math.pow(1 - f, 2), alpha: 1 - f };
+  }
+
   var ARENA_PAD = 14;        // CSS px between the canvas edge and the level drawing
   var ARENA_MIN_H = 270;   // low enough that level 7's layout chips fit at 1366x768
 
@@ -757,6 +919,24 @@
     parsePassed: parsePassed,
     progressLabel: progressLabel,
     pickerWidth: pickerWidth,
+    CHAPTER_THEMES: CHAPTER_THEMES,
+    chapterTheme: chapterTheme,
+    passedCount: passedCount,
+    passedText: passedText,
+    MECHANICS: MECHANICS,
+    mechanicsOf: mechanicsOf,
+    newMechanics: newMechanics,
+    introQueue: introQueue,
+    parseSeen: parseSeen,
+    bannerText: bannerText,
+    appendLine: appendLine,
+    marginPattern: marginPattern,
+    marginPoints: marginPoints,
+    shellGlow: shellGlow,
+    trailAlpha: trailAlpha,
+    BURST_MS: BURST_MS,
+    burstParticles: burstParticles,
+    burstState: burstState,
     nextLevelKey: nextLevelKey,
     nextLevelLabel: nextLevelLabel,
     recordStep: recordStep,
@@ -915,6 +1095,7 @@
     if (demo) demo.disabled = !app.tour && (locked || coachBusy());
     // The seed controls change level too, so they lock with the picker (defect D3).
     ['seed', 'seed-prev', 'seed-next'].forEach(function (id) { var n = $(id); if (n) n.disabled = locked; });
+    updateCardButtons();                     // Try this line and UNDO wait for the run or search too
   }
 
   // ---- simulation control ----------------------------------------------
@@ -962,6 +1143,8 @@
     app.undoText = null;
     updateGutter();
     showMessage('');
+    app.lineUndo = null;                    // "Try this line" UNDO belongs to the level it was used on
+    updateIntroBanner();
     markJump();
     app.arena = null;
     sizeArena();
@@ -981,6 +1164,7 @@
     if (sp) sp.textContent = app.level && app.level.chapter === 'challenge' && passed.indexOf('c' + app.level.seed) >= 0 ? '\u2713 passed' : '';
     var sel = el.level.options[el.level.selectedIndex];
     if (sel) el.level.style.width = pickerWidth(sel.textContent);
+    updateChapterUI();
   }
 
   // Highlights the jump-to button for the current chapter or challenge seed.
@@ -1001,6 +1185,7 @@
     app.tel = L.telemetry.createTelemetry();
     app.trail = [];
     app.track = [];
+    app.burst = null;                       // the pass celebration (R17.8)
     clearMarker();
     clearGhost();
     app.skids = [];
@@ -1116,6 +1301,8 @@
     var combined = combineLayouts(names, results, show);
     // Progress mark (B3). During Watch demo the store is read-only, so the tour never marks a level.
     if (combined.pass && app.store.addPassed) { app.store.addPassed(levelKeyString(app.level)); refreshProgress(); }
+    // A short burst inside the goal zone (R17.8); drawArena keeps it to BURST_MS, or still under reduced motion.
+    if (combined.pass) app.burst = { t0: Date.now(), parts: burstParticles(app.stepIndex + 1, 28) };
     var sim = sims[combined.focus], level = layouts[combined.focus];
     // One explanation feeds both the status line and the panel.
     var exp = L.explain.explain({ result: sim.result, events: sim.events, state: sim.state, level: level });
@@ -1253,6 +1440,7 @@
     ctx.setTransform(A.dpr, 0, 0, A.dpr, 0, 0);
     ctx.fillStyle = COLORS.bg;
     ctx.fillRect(0, 0, A.w, A.h);
+    drawMarginPattern(ctx, A, { x: T.ox, y: T.oy, w: lvl.width * T.s, h: lvl.height * T.s }, chapterTheme(lvl));
     // world transform: meters, y-up
     ctx.setTransform(T.s * A.dpr, 0, 0, -T.s * A.dpr, T.ox * A.dpr, (T.oy + lvl.height * T.s) * A.dpr);
 
@@ -1296,6 +1484,7 @@
     ctx.arc(g.x + g.w / 2, g.y + g.h / 2, g.w * 0.12, 0, Math.PI * 2);
     ctx.stroke();
     ctx.globalAlpha = 1;
+    drawBurst(ctx, g, px);
 
     drawWalls(ctx, lvl, px);
 
@@ -1319,7 +1508,7 @@
     ctx.lineWidth = 2 * px;
     ctx.lineCap = 'round';
     for (var i = 1; i < tr.length; i++) {
-      ctx.globalAlpha = 0.06 + 0.6 * (i / tr.length);
+      ctx.globalAlpha = (0.06 + 0.6 * (i / tr.length)) * trailAlpha(tr[i].v, C.V_NL);
       ctx.beginPath();
       ctx.moveTo(tr[i - 1].x, tr[i - 1].y);
       ctx.lineTo(tr[i].x, tr[i].y);
@@ -1471,10 +1660,12 @@
     ctx.arc(0.092, -0.011, 2 * px, 0, Math.PI * 2);
     ctx.fill();
 
-    // shell
+    // shell: its glow follows the battery charge (R17.7), bright when full and faint when nearly flat
+    var glow = shellGlow(app.sim && app.sim.capacity > 0 ? st.charge / app.sim.capacity : 1);
     ctx.fillStyle = '#0f3d1c';
     ctx.strokeStyle = stalled && blink ? COLORS.fail : COLORS.fg;
-    ctx.shadowColor = ctx.strokeStyle;
+    ctx.shadowColor = stalled && blink ? COLORS.fail : 'rgba(51, 255, 102, ' + glow.alpha.toFixed(2) + ')';
+    ctx.shadowBlur = glow.blur;
     ctx.lineWidth = 2.5 * px;
     ctx.beginPath();
     ctx.ellipse(0, 0, 0.074, 0.062, 0, 0, Math.PI * 2);
@@ -1765,7 +1956,7 @@
   // stops the tour), and storage is read-only. Afterwards the user's level, program text, tab and
   // speed are put back.
   var TOUR_INERT = ['header.top', '#arena-panel', '#info-panel', '#editor-panel .editor', '#editor-panel .controls',
-    '#messages', '#commands-btn', '#export', '#commands-pop'];
+    '#messages', '#commands-btn', '#components-btn', '#export', '#commands-pop'];
 
   function tourDo(fn) {
     var t = app.tour;
@@ -1798,6 +1989,7 @@
     b.setAttribute('aria-pressed', on ? 'true' : 'false');
     b.title = on ? 'Stop the demo (Esc) and get your program back' : 'Play a tour of this level (up to about 40 s): its buggy starter, the diagnosis and the coach\'s fix. Your program stays.';
     b.classList.toggle('stop', on);
+    updateCardButtons();
   }
 
   function startTour() {
@@ -1806,6 +1998,8 @@
     if (app.setCommands) app.setCommands(false);
     var dlg = $('export-dialog');
     if (dlg && dlg.open && typeof dlg.close === 'function') dlg.close();
+    var cdlg = $('components-dialog');
+    if (cdlg && cdlg.open && typeof cdlg.close === 'function') cdlg.close();
     app.tour = {
       i: -1, caption: '', timer: null, poll: null, internal: false, store: app.store,
       saved: { key: parseLevelKey(levelKeyString(app.level)), text: el.code.value, tab: app.tab, speed: app.speed }
@@ -1880,6 +2074,275 @@
     if (e.target === el.level) el.level.value = app.level.chapter === 'challenge' ? CHALLENGE_VALUE : String(app.level.id);
     if (e.target === el.seed) el.seed.value = String(app.seed);
     if (e.target === el.code && typeof t.code === 'string') el.code.value = t.code;
+  }
+
+  // ---- chapter themes, component cards and arena polish (R17) -------------
+  // Decoration in the arena margin only: never on floor cells and never hatching. The points are
+  // cached per canvas size and maze rectangle; data-margin-clear records the smallest gap in CSS px
+  // between a drawn mark and the maze (the visual audit checks it).
+  var MARGIN_STEP = 14, MARGIN_R = 3, MARGIN_GAP = 2;
+  function drawMarginPattern(ctx, A, rect, theme) {
+    var key = A.w + 'x' + A.h + ':' + [rect.x, rect.y, rect.w, rect.h].map(function (v) { return Math.round(v * 10); }).join(',');
+    if (!A.margin || A.margin.key !== key) {
+      var pts = marginPoints(A.w, A.h, rect, MARGIN_STEP, MARGIN_R, MARGIN_GAP);
+      var clear = Infinity;
+      pts.forEach(function (p) {
+        var dx = Math.max(rect.x - p.x, p.x - (rect.x + rect.w), 0), dy = Math.max(rect.y - p.y, p.y - (rect.y + rect.h), 0);
+        clear = Math.min(clear, Math.max(dx, dy) - MARGIN_R);
+      });
+      A.margin = { key: key, pts: pts };
+      el.arena.setAttribute('data-margin-clear', pts.length ? clear.toFixed(1) : 'none');
+    }
+    var shape = marginPattern(theme.id);
+    ctx.save();
+    ctx.globalAlpha = 0.35;
+    ctx.strokeStyle = theme.accent;
+    ctx.fillStyle = theme.accent;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    A.margin.pts.forEach(function (p) {
+      if (shape === 'dots') { ctx.moveTo(p.x + 1.2, p.y); ctx.arc(p.x, p.y, 1.2, 0, Math.PI * 2); }
+      else if (shape === 'plus') { ctx.moveTo(p.x - 2.5, p.y); ctx.lineTo(p.x + 2.5, p.y); ctx.moveTo(p.x, p.y - 2.5); ctx.lineTo(p.x, p.y + 2.5); }
+      else if (shape === 'triangles') { ctx.moveTo(p.x, p.y - 2.6); ctx.lineTo(p.x + 3, p.y + 2.2); ctx.lineTo(p.x - 3, p.y + 2.2); ctx.closePath(); }
+      else { ctx.moveTo(p.x + 2.5, p.y); ctx.arc(p.x, p.y, 2.5, 0, Math.PI * 2); }
+    });
+    if (shape === 'dots') ctx.fill(); else ctx.stroke();
+    ctx.restore();
+  }
+  // The pass burst, clipped to the goal rectangle (R17.8). g: the goal in meters; px: 1 CSS px in meters.
+  function drawBurst(ctx, g, px) {
+    if (!app.burst) return;
+    var bs = burstState(Date.now() - app.burst.t0, reducedMotion());
+    if (!bs.on) { app.burst = null; return; }
+    var accent = chapterTheme(app.level).accent;
+    var cx = g.x + g.w / 2, cy = g.y + g.h / 2, reach = Math.min(g.w, g.h) / 2;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(g.x, g.y, g.w, g.h);
+    ctx.clip();
+    ctx.globalAlpha = bs.alpha;
+    app.burst.parts.forEach(function (q, i) {
+      var d = reach * bs.reach * q.speed;
+      ctx.fillStyle = i % 2 ? COLORS.fg : accent;
+      ctx.beginPath();
+      ctx.arc(cx + Math.cos(q.angle) * d, cy + Math.sin(q.angle) * d, q.size * px, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.restore();
+  }
+  // Header and theme: data-chapter on <body> picks the CSS accent; the badge names the chapter in text.
+  function updateChapterUI() {
+    var th = chapterTheme(app.level);
+    document.body.setAttribute('data-chapter', th.id);
+    var badge = $('chapter-badge');
+    if (badge) badge.textContent = th.name.toUpperCase();
+    var pc = $('passed-count');
+    if (pc) {
+      var passed = [];
+      try { passed = app.store && app.store.getPassed ? app.store.getPassed() : []; } catch (e) { passed = []; }
+      pc.textContent = passedText(passedCount(passed));
+    }
+  }
+  // Seen cards: browser storage plus this session's list, so the banners work without storage (R17.5).
+  function seenCards() {
+    var s = [];
+    try { s = app.store && app.store.getSeen ? app.store.getSeen() : []; } catch (e) { s = []; }
+    return s.concat(app.seenSession || []);
+  }
+  function markSeen(id) {
+    if (app.tour) return;                       // Watch demo never marks a card seen
+    app.seenSession = (app.seenSession || []).concat([id]);
+    try { if (app.store && app.store.addSeen) app.store.addSeen(id); } catch (e) { /* storage is optional */ }
+  }
+  // The "New: ..." banner: the first unseen mechanic this level introduces. Hidden during Watch demo.
+  function updateIntroBanner() {
+    var banner = $('intro-banner');
+    if (!banner) return;
+    var q = app.tour ? [] : introQueue(newMechanics(app.level, app.layouts, L.levels), seenCards());
+    var was = banner.hidden;
+    app.introId = q[0] || null;
+    banner.hidden = !app.introId;
+    $('intro-text').textContent = app.introId ? bannerText(app.introId) : '';
+    if (was !== banner.hidden && app.arena) sizeArena();
+  }
+  function cardBusy() { return !!(app.running || coachBusy() || app.tour); }
+  function updateCardButtons() {
+    var tryBtn = $('comp-try'), undoBtn = $('comp-undo');
+    if (!tryBtn) return;
+    tryBtn.disabled = cardBusy();
+    undoBtn.hidden = !app.lineUndo;
+    undoBtn.disabled = cardBusy();
+  }
+  // Puts text in the editor the way typing does: the input listener saves it and updates the gutter.
+  function setEditorText(text) {
+    el.code.value = text;
+    el.code.dispatchEvent(new Event('input'));
+  }
+  function showCard(id) {
+    var m = mechanicById(id) || MECHANICS[0];
+    app.cardId = m.id;
+    $('comp-title').textContent = m.title;
+    $('comp-sentence').textContent = m.sentence;
+    $('comp-example').textContent = m.example;
+    $('comp-status').textContent = '';
+    Array.prototype.forEach.call(document.querySelectorAll('#comp-list [data-mech]'), function (b) {
+      b.setAttribute('aria-pressed', b.getAttribute('data-mech') === m.id ? 'true' : 'false');
+    });
+    drawMechanic($('comp-diagram'), m.id);
+    updateCardButtons();
+  }
+  function openComponents(id, from) {
+    var dlg = $('components-dialog');
+    if (!dlg || app.tour) return;
+    if (app.setCommands) app.setCommands(false);
+    app.cardReturn = from || $('components-btn');
+    showCard(id);
+    if (!dlg.open) { if (typeof dlg.showModal === 'function') dlg.showModal(); else dlg.setAttribute('open', ''); }
+    var tryBtn = $('comp-try');
+    (tryBtn.disabled ? $('components-close') : tryBtn).focus();
+  }
+  function setupComponents() {
+    var dlg = $('components-dialog'), list = $('comp-list');
+    if (!dlg || !list) return;
+    MECHANICS.forEach(function (m) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'btn small';
+      b.textContent = m.name;
+      b.setAttribute('data-mech', m.id);
+      b.setAttribute('aria-pressed', 'false');
+      b.addEventListener('click', function () { showCard(m.id); });
+      list.appendChild(b);
+    });
+    $('components-btn').addEventListener('click', function () { openComponents(app.cardId || app.introId || 'motors'); });
+    $('components-close').addEventListener('click', function () { if (typeof dlg.close === 'function') dlg.close(); else dlg.removeAttribute('open'); });
+    dlg.addEventListener('close', function () {
+      var back = app.cardReturn && document.body.contains(app.cardReturn) && !app.cardReturn.closest('[hidden]') ? app.cardReturn : $('components-btn');
+      back.focus();
+    });
+    // Keep Tab inside the open dialog, as in the export dialog.
+    dlg.addEventListener('keydown', function (e) {
+      if (e.key !== 'Tab') return;
+      var items = Array.prototype.filter.call(dlg.querySelectorAll('button'), function (n) { return !n.disabled && !n.hidden && n.getClientRects().length > 0; });
+      if (!items.length) return;
+      var first = items[0], last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      else if (items.indexOf(document.activeElement) < 0) { e.preventDefault(); first.focus(); }
+    });
+    $('comp-try').addEventListener('click', function () {
+      if (cardBusy()) return;
+      var m = mechanicById(app.cardId) || MECHANICS[0];
+      app.lineUndo = { text: el.code.value, key: app.levelKey };
+      setEditorText(appendLine(el.code.value, m.example));
+      updateCardButtons();
+      $('comp-status').textContent = 'Added "' + m.example + '" as the last line of your program. UNDO puts it back as it was.';
+    });
+    $('comp-undo').addEventListener('click', function () {
+      if (cardBusy() || !app.lineUndo || app.lineUndo.key !== app.levelKey) return;
+      setEditorText(app.lineUndo.text);
+      app.lineUndo = null;
+      updateCardButtons();
+      $('comp-status').textContent = 'Your program is back as it was.';
+      $('comp-try').focus();
+    });
+    $('intro-more').addEventListener('click', function () {
+      var id = app.introId;
+      if (!id) return;
+      markSeen(id);
+      updateIntroBanner();
+      openComponents(id, $('components-btn'));
+    });
+    $('intro-dismiss').addEventListener('click', function () {
+      if (!app.introId) return;
+      markSeen(app.introId);
+      updateIntroBanner();
+      ($('intro-banner').hidden ? el.code : $('intro-dismiss')).focus();
+    });
+  }
+  // The card diagram: shapes only, no text (R17.4). 160 x 90 CSS px, sharp on high-DPI screens.
+  function drawMechanic(canvas, id) {
+    if (!canvas || !canvas.getContext) return;
+    var dpr = canvasDpr(), W = 160, H = 90;
+    if (canvas.width !== W * dpr) { canvas.width = W * dpr; canvas.height = H * dpr; }
+    var ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = COLORS.bg;
+    ctx.fillRect(0, 0, W, H);
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = COLORS.fg;
+    ctx.fillStyle = COLORS.fg;
+    var robot = function (x, y, wheel) {
+      ctx.save();
+      ctx.strokeStyle = COLORS.fg;
+      ctx.fillStyle = '#0f3d1c';
+      ctx.beginPath(); ctx.arc(x, y, 12, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = wheel || COLORS.fg;
+      ctx.fillRect(x - 8, y - 16, 16, 4); ctx.fillRect(x - 8, y + 12, 16, 4);
+      ctx.restore();
+    };
+    var wall = function (x, y, w, h) { ctx.save(); ctx.fillStyle = COLORS.wallFill; ctx.strokeStyle = COLORS.wallEdge; ctx.fillRect(x, y, w, h); ctx.strokeRect(x, y, w, h); ctx.restore(); };
+    var arrow = function (x1, y1, x2, y2, color) {
+      ctx.save(); ctx.strokeStyle = color || COLORS.fg; ctx.fillStyle = ctx.strokeStyle;
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      var a = Math.atan2(y2 - y1, x2 - x1);
+      ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(x2 - 7 * Math.cos(a - 0.5), y2 - 7 * Math.sin(a - 0.5)); ctx.lineTo(x2 - 7 * Math.cos(a + 0.5), y2 - 7 * Math.sin(a + 0.5)); ctx.closePath(); ctx.fill();
+      ctx.restore();
+    };
+    if (id === 'motors') {
+      // a battery two-thirds full, wired to a motor that turns a wheel
+      ctx.strokeRect(14, 28, 40, 34); ctx.fillRect(54, 38, 4, 14);
+      ctx.fillRect(18, 32, 22, 26);
+      ctx.beginPath(); ctx.moveTo(58, 45); ctx.lineTo(86, 45); ctx.stroke();
+      ctx.beginPath(); ctx.arc(108, 45, 20, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(108, 45, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(108, 45, 27, -1.2, 0.6); ctx.stroke();
+      arrow(108 + 27 * Math.cos(0.3), 45 + 27 * Math.sin(0.3), 108 + 27 * Math.cos(0.6), 45 + 27 * Math.sin(0.6));
+    } else if (id === 'ice') {
+      // an icy floor (the arena's ice hatch), a robot with spinning amber wheels, sliding sideways
+      ctx.save(); ctx.fillStyle = COLORS.slick; ctx.fillRect(10, 20, 140, 56);
+      ctx.beginPath(); ctx.rect(10, 20, 140, 56); ctx.clip(); ctx.strokeStyle = COLORS.iceLine; ctx.lineWidth = 1.5; ctx.beginPath();
+      for (var d = -56; d < 140; d += 10) { ctx.moveTo(10 + d, 20); ctx.lineTo(10 + d + 56, 76); }
+      ctx.stroke(); ctx.restore();
+      robot(52, 48, COLORS.warn);
+      arrow(70, 48, 100, 48, COLORS.fg);
+      arrow(70, 58, 96, 72, COLORS.warn);
+    } else if (id === 'power') {
+      // a drive-power gauge with 6 of 10 segments lit
+      for (var s = 0; s < 10; s++) {
+        ctx.save(); ctx.fillStyle = s < 6 ? COLORS.fg : '#0c2412'; ctx.fillRect(16 + s * 13, 34, 10, 22); ctx.restore();
+      }
+      ctx.strokeRect(12, 30, 134, 30);
+      arrow(96, 74, 96, 62, COLORS.fg);
+    } else if (id === 'wall-ahead') {
+      // a robot whose sensor ray reaches a wall a short way ahead
+      robot(34, 45);
+      wall(128, 12, 14, 66);
+      ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = COLORS.warn; ctx.beginPath(); ctx.moveTo(48, 45); ctx.lineTo(128, 45); ctx.stroke(); ctx.restore();
+      ctx.save(); ctx.fillStyle = COLORS.warn; ctx.beginPath(); ctx.arc(128, 45, 4, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    } else if (id === 'bumper') {
+      // a robot pressed against a wall, its front bumper amber
+      wall(118, 12, 14, 66);
+      robot(100, 45);
+      ctx.save(); ctx.strokeStyle = COLORS.warn; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(100, 45, 16, -1, 1); ctx.stroke(); ctx.restore();
+      arrow(30, 45, 70, 45, COLORS.fg);
+    } else if (id === 'layouts') {
+      // three corridors of different lengths, each ending in a goal
+      [0.55, 0.78, 1].forEach(function (f, i) {
+        var y = 14 + i * 26, len = 120 * f;
+        ctx.strokeRect(12, y, len, 16);
+        ctx.save(); ctx.fillStyle = COLORS.goal; ctx.fillRect(12 + len - 16, y, 16, 16); ctx.restore();
+        ctx.strokeRect(12 + len - 14, y + 2, 12, 12);
+      });
+    } else {
+      // a generated winding path from a start dot to a goal square
+      var accent = CHAPTER_THEMES.challenge.accent;
+      ctx.save(); ctx.strokeStyle = accent; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(18, 72); ctx.lineTo(18, 22); ctx.lineTo(62, 22); ctx.lineTo(62, 62); ctx.lineTo(104, 62); ctx.lineTo(104, 22); ctx.lineTo(140, 22); ctx.lineTo(140, 60); ctx.stroke();
+      ctx.fillStyle = accent; ctx.beginPath(); ctx.arc(18, 72, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeRect(131, 60, 18, 18);
+      ctx.restore();
+    }
   }
 
   // ---- Auto-Fix Coach -----------------------------------------------------
@@ -2354,6 +2817,7 @@
     });
     app.setCommands = setCommands;
 
+    setupComponents();
     app.graph = setupCanvas(el.graph, el.graph.parentNode.clientWidth || 380, 320);
     // Start level: #level=4, #level=challenge&seed=75 or #level=c75; otherwise the last level
     // used (remembered in localStorage); otherwise level 1. #code= overrides the editor text.
