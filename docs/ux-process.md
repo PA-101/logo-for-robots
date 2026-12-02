@@ -108,6 +108,15 @@ Where the details are:
 
 - Final run, item 7: 16 states in 7 configurations, **0 of 112**. Screenshots for all 7 configurations are in `docs/screenshots/ux2/after/` (`0c0d5a1`).
 - Close-out run: see `.kiro/overnight-report.md`, item 6.
+- Final polish run, Part C: the audit's "pass" state had shown a failure since the starters got their small bug (D8). Once that was fixed, the PASS screen showed the level picker clipping "✓ passed" (D9). A new audit check measures select labels. 0 of 112 after both fixes.
+
+## 9. Final GUI run (R17)
+
+- **Watch demo report.** You reported that Watch demo went back to level 1, demoed it, then moved to level 2 and stopped. `scripts/e2e-demo-levels.js` checked levels 2 to 9 and seeds 42 and 150 in a fresh profile, sampling the selected level every 500 ms, plus Esc, Run instantly, APPLY and UNDO, a saved program and a level hash: every case stayed on its level. The report matches the code deployed before `d4d0443`, whose tour always loaded level 1 and then restored your own level.
+- **Themes and cards.** Chapter accents were chosen by measured contrast (all 9.5:1 or better on the panel). The first screenshots showed two problems, which were fixed before committing. The banner separator lost its spaces, and amber bars in the Bumpers margin looked like the skid-mark swatch, so they became triangles.
+- **Fit.** COMPONENTS made the left tools wrap to a second row. The page then scrolled by 25 px at 1366x768, so the editor's height formula gives up the 38 px of the new row (`100vh - 322px` became `100vh - 360px`).
+- **Audit.** The first full audit after R17 found 23 of 126 states with issues. At 1920x1080 and 125% the header wrapped to two rows (the tagline hides below 1680 px now, instead of 1440 px), and the small card diagram tripped the minimum-size rule meant for the arena. After the fixes: **0 of 126**. Screenshots: `docs/screenshots/gui-final/`.
+- **Browser checks.** `scripts/e2e-gui.js`: cards appear once, DISMISS, "learn more", COMPONENTS, Try this line, UNDO, blocked storage, Watch demo never marks a card seen, and a still pass burst under reduced motion.
 
 ## What found what
 

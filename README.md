@@ -16,7 +16,7 @@
   - [`docs/mcp-proof.md`](docs/mcp-proof.md): the simulator as an MCP server, called through Kiro;
   - [`tests/`](tests/): unit and property-based tests.
 - **Run instantly** (next to RUN, or Shift+Enter) skips the animation: the same run goes straight to its result, with the same arena, trail, graph and DIAGNOSIS.
-- **Run the tests:** `node --test tests/` or `npm test` (Node 18 or newer, no dependencies): 391 tests in 36 files.
+- **Run the tests:** `node --test tests/` or `npm test` (Node 18 or newer, no dependencies): 408 tests in 38 files.
 
 ---
 
@@ -41,7 +41,7 @@ To run the tests, use Node 18 or newer (or `npm test`):
 node --test tests/
 ```
 
-That is the full suite: 391 tests in 36 files, about 30 to 35 s on the development laptop on AC power, and longer on battery. Run it before every commit and before the browser scripts in `scripts/`.
+That is the full suite: 408 tests in 38 files, about 30 to 35 s on the development laptop on AC power, and longer on battery. Run it before every commit and before the browser scripts in `scripts/`.
 
 **Kiro save hooks.** Saving a `.js` file runs a fast subset of the suite, 282 tests in about 3 s. The subset has these files in `tests/`:
 
@@ -85,11 +85,13 @@ The JUMP TO buttons (Basics 1-3, Grip and Power 4-6, Bumpers 7-9, Challenge 75, 
 
 Three zones, so there is little on screen at once:
 
-- **Left:** one guide line that says what to do next, the editor, RUN, **Run instantly** (Shift+Enter: the same deterministic run, taken straight to its end, with the same arena, trail, graph and DIAGNOSIS as a live run), RESET and the speed buttons. Under them, COMMANDS opens a list of every command with an example, and Export code opens the export window. Export is available whenever the program has no errors.
+- **Left:** one guide line that says what to do next, the editor, RUN, **Run instantly** (Shift+Enter: the same deterministic run, taken straight to its end, with the same arena, trail, graph and DIAGNOSIS as a live run), RESET and the speed buttons. Under them, COMMANDS opens a list of every command with an example, COMPONENTS opens the component cards (below), and Export code opens the export window. Export is available whenever the program has no errors.
 - **Center:** one header bar with the level picker (and, in Challenge mode, the seed with PREV and NEXT), then the title, objective and hint, the arena, and one status line: time, a state word (READY, RUNNING, SLIPPING, STALLED, GOAL, OUT OF BATTERY, TIMEOUT, STOPPED) and `slips so far`.
 - **Right:** two tabs. TELEMETRY is shown while the robot runs. DIAGNOSIS is shown when a run ends: WHY DID IT FAIL? after a failure, and the RESULT banner with a **Next level** button after a pass. Before the first run it says "No run yet.".
 
-If your system asks for reduced motion, nothing on the page animates: no boot typing, no glow or flash, no scanlines, and the arena does not pulse or blink. At 1366x768 everything fits without scrolling the page; the right panel scrolls inside itself if a diagnosis is long.
+**Chapter themes and component cards.** Each chapter has its own accent colour on the panel borders, the level title, the RESULT heading and the arena frame: Basics green, Grip and Power ice cyan, Bumpers amber and Challenge violet. The header names the chapter and shows "Levels passed N/9". The first time a level uses a mechanic, a one-line banner such as "New: Ice patches - learn more" appears under the objective. The mechanics are motors and battery (level 1), ice and the power command (level 4), the bumper and layouts A/B/C (level 7), the wall-ahead sensor (level 9) and generated levels (any challenge seed). "learn more" opens a card with one sentence, a small diagram drawn in code and an example line. "Try this line" adds that line to the end of your program, and UNDO takes it out again. DISMISS hides the banner for good. COMPONENTS reopens any card. The arena margin, outside the maze, has a faint chapter pattern. The robot's shell glows less as the battery drains, its wheels glow amber while they slip, and the trail is brighter where it drove faster. A pass plays a short burst inside the goal (1.2 s).
+
+If your system asks for reduced motion, nothing on the page animates: no boot typing, no glow or flash, no scanlines, the arena does not pulse or blink, and the pass burst is a still drawing. At 1366x768 everything fits without scrolling the page; the right panel scrolls inside itself if a diagnosis is long.
 
 ## Commands
 
@@ -130,12 +132,12 @@ If your system asks for reduced motion, nothing on the page animates: no boot ty
 | Left and Right arrows on a focused tab | switch between DIAGNOSIS and TELEMETRY |
 | Enter or Space on a focused button | press it |
 
-The editor remembers your program for each level, and the page reopens on the last level you used. Levels you have passed get a check mark ("passed") in the level picker, and a passed challenge seed shows one next to the seed field. Both are stored in your browser's local storage. If storage is blocked, the page still works but forgets on reload.
+The editor remembers your program for each level, and the page reopens on the last level you used. Levels you have passed get a check mark ("passed") in the level picker, and a passed challenge seed shows one next to the seed field. The component cards you have dismissed or opened are remembered too. All of this is stored in your browser's local storage. If storage is blocked, the page still works but forgets on reload.
 
 ## Developer tools (not part of the app)
 
 - `tools/sim-mcp/`: the simulator as an MCP server with `list_levels`, `run_program` and `suggest_fix`. See its README for how to register it in Kiro. `docs/mcp-proof.md` has the raw outputs of all three tools called through Kiro, and the earlier direct stdio run.
-- `scripts/`: headless-browser checks (`e2e-levels.js`, `e2e-coach.js`, `e2e-ux.js`, `e2e-markers.js`, `e2e-demo.js`, `e2e-instant.js`, `e2e-defects.js`, `e2e-polish.js`, `e2e-soak.js`, `audit.js`; before and after screenshots of the redesign are in `docs/screenshots/ux2/`), a compile check for exported code (`check-export-compiles.js`, needs g++), and `record-golden.js`. That last one recorded the compatibility fixture once, before the power and bumper change.
+- `scripts/`: headless-browser checks (`e2e-levels.js`, `e2e-coach.js`, `e2e-ux.js`, `e2e-markers.js`, `e2e-demo.js`, `e2e-instant.js`, `e2e-defects.js`, `e2e-polish.js`, `e2e-demo-levels.js` (Watch demo stays on the level it was started on, levels 2 to 9 and seeds 42 and 150), `e2e-gui.js` (chapter themes and component cards), `e2e-soak.js`, `audit.js`; before and after screenshots of the redesign are in `docs/screenshots/ux2/` and `docs/screenshots/gui-final/`), `gallery.js` (the six images in `docs/screenshots/gallery/`, each from a fresh browser profile), a compile check for exported code (`check-export-compiles.js`, needs g++), and `record-golden.js`. That last one recorded the compatibility fixture once, before the power and bumper change.
 - **Submission check:** `node scripts/verify-submission.js` prints PASS, FAIL or WARN for each item and runs the full suite. It checks the license, the `.kiro` folder (2 agents, 2 hooks, a valid `mcp.json`), the live link, relative paths only, no URLs in the app files, the required docs, and no fill-in placeholders (the ones marked YOU) left in this README. Placeholders in `docs/` are a WARN.
 - **Soak test:** `node scripts/e2e-soak.js [screenshot-folder] [rng-seed]` needs Chrome or Edge installed, and takes about 11 minutes. It drives the real UI from a file path at 1366x768. It checks:
   - all 9 reference programs pass;

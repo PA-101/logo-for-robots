@@ -24,6 +24,7 @@ Factual material only, taken from the repository (commits, test runs, reports), 
   - then the submission docs.
 - 2026-11-30: the close-out run: steering sync `79dd3f6`, machine-speed budgets `42fabb1`, Run instantly `8c60fa9`, UX process doc `8600bdc`; 383 tests.
 - 2026-12-01: the final polish run: a defect hunt (D1 to D4, D8 and D9 fixed; D5 to D7 fixed with the enhancements), Watch demo on any level, Next level, progress marks, a coach progress bar with Cancel, visual polish with reduced motion; 391 tests.
+- 2026-12-01: the final GUI run: the Watch demo report checked on levels 2 to 9 and seeds 42 and 150 (not reproduced; it matched the code deployed before `d4d0443`), chapter themes, "Levels passed N/9", component cards, margin patterns, robot glow, a pass burst, a fixture-sensitivity test and a six-image gallery; 408 tests.
 
 ## Numbers
 
@@ -31,7 +32,7 @@ Factual material only, taken from the repository (commits, test runs, reports), 
 - 10 language commands.
 - About 4,800 lines (4,823) in the 11 app files: ui.js 2004, coach.js 477, sim.js 450, export.js 324, style.css 388, and the rest. Counted with PowerShell `Measure-Object -Line`, which skips blank lines.
 - Tests:
-  - 36 test files and 391 tests (at the submission candidate), Node's built-in runner, no dependencies;
+  - 38 test files and 408 tests (at the final submission tag), Node's built-in runner, no dependencies;
   - 4 property-test files;
   - 162 recorded runs and 20 coach results in the golden fixture, which is never regenerated.
 - Browser checks:

@@ -368,3 +368,73 @@ Every suspect is in `.kiro/defect-log.md`. Each fix was reproduced first by a fa
 - Tag `submission-candidate` moved to the commit "Add final Devpost content" (local tag only).
 - `git push origin overnight` after Part C and D was blocked by a Kiro permission rule. `origin/overnight` is still at `fafe717` (B5), and the D8 to D10 fixes, the docs and `docs/devpost-final.md` are local only. Push them yourself.
 
+
+# Final GUI and content run (branch overnight, 2026-12-01)
+
+Rollback tag `before-gui-final` on `7827197`. Nothing was committed to `main`. All pushes to `origin/overnight` went through. Parts ran in order, except that the Part 5 browser checks ran before the Part 4 docs, so every number in the docs comes from the final code.
+
+## Part 0: the Watch demo report
+
+You reported that Watch demo goes back to level 1, demos it, then moves to level 2 and stops. `scripts/e2e-demo-levels.js` tested this in a fresh profile, sampling the selected level every 500 ms. It covered levels 2 to 9 and seeds 42 and 150 (with an Esc cancel each), plus Run instantly, APPLY and UNDO, a saved program after a reload, and pages opened with a level hash. The final caption "Fixed. Try the next level." never navigated. Result: 35 of 35 checks, 15 of 15 rows PASS, on the final code.
+
+The report was not reproduced. It matches the code deployed before `d4d0443`: that tour always loaded level 1, and when it ended it restored your own level (for example level 2). The site served that code until `main` was merged at `7827197`, so the deployed site was most likely out of date when you tried it.
+
+| level | start | during | end | result |
+|---|---|---|---|---|
+| level 2 | level 2 | same in 44 samples | level 2 (Esc: level 2) | PASS |
+| level 3 | level 3 | same in 41 samples | level 3 (Esc: level 3) | PASS |
+| level 4 | level 4 | same in 55 samples | level 4 (Esc: level 4) | PASS |
+| level 5 | level 5 | same in 58 samples | level 5 (Esc: level 5) | PASS |
+| level 6 | level 6 | same in 63 samples | level 6 (Esc: level 6) | PASS |
+| level 7 | level 7 | same in 36 samples | level 7 (Esc: level 7) | PASS |
+| level 8 | level 8 | same in 40 samples | level 8 (Esc: level 8) | PASS |
+| level 9 | level 9 | same in 37 samples | level 9 (Esc: level 9) | PASS |
+| challenge 42 | challenge 42 | same in 45 samples | challenge 42 (Esc: challenge 42) | PASS |
+| challenge 150 | challenge 150 | same in 76 samples | challenge 150 (Esc: challenge 150) | PASS |
+| level 4 after Run instantly | level 4 | same in 55 samples | level 4 | PASS |
+| level 3 after APPLY and UNDO | level 3 | same in 41 samples | level 3 | PASS |
+| level 6 with a saved program | level 6 | same in 63 samples | level 6 | PASS |
+| level 8 opened with a level hash | level 8 | same in 40 samples | level 8 | PASS |
+| challenge 42 opened with a level hash | challenge 42 | same in 45 samples | challenge 42 | PASS |
+
+## Part 1: GUI (R17, spec and steering first)
+
+- Chapter themes: accents by measured contrast (green 14.3:1, cyan 12.5:1, amber 10.4:1, violet 9.5:1 on the panel), on the borders, level title, RESULT heading (a failure keeps its red), arena frame and header badge. The header shows "Levels passed N/9". The level picker already grouped levels by chapter.
+- Component cards: 7 mechanics, introduced on levels 1 (motors and battery), 4 (ice, power), 7 (bumper, layouts) and 9 (wall-ahead), and on every challenge seed until seen. Each has a banner with DISMISS, a card in a dialog with a code-drawn diagram, "Try this line" with UNDO, and COMPONENTS beside COMMANDS. Seen cards are kept in `lfr.seen` inside try/catch, plus a session list, so the banners work with storage blocked. Watch demo never shows a banner or marks a card seen.
+- Arena: a chapter pattern only in the margin outside the maze (dots, plus signs, caution triangles, rings), never hatching. The shell glow follows the charge, the wheels glow amber while slipping (already true before), and the trail is brighter where the robot was faster.
+- Pass celebration: a 1.2 s burst clipped to the goal zone, plus the existing glow on the RESULT verdict. Under reduced motion both are still.
+- Fixes found while building, before committing: the banner separator lost its spaces; amber bars in the Bumpers margin looked like the skid-mark swatch, so they became triangles; COMPONENTS wrapped the left tools and the page scrolled 25 px at 1366x768, so the editor's height formula gives up 38 px. After committing, the full audit found the header wrapping at 1920x1080 and 125% zoom, so the tagline now hides below 1680 px. It also flagged the small card diagram under the arena's size rule, which was scoped. Both are logged in `.kiro/ux-report.md`.
+- No changes to `sim.js`, the grammar, level maps, tuning, `gen.js` or the coach's ranking. One recording change: trail points now also store the speed `v`, which only the drawing reads.
+- Tests: `tests/gui.test.js` (14 tests); `scripts/e2e-gui.js` (22 checks); the audit gains the margin-pattern and 1366x768 scroll checks and 2 states: 0 of 126. Screenshots: `docs/screenshots/gui-final/` (before from a worktree at the rollback tag, and after).
+
+## Part 2: evidence
+
+`tests/compat.sensitivity.test.js` replays golden run 0 (level 1, the reference program). With the battery capacity changed by 0.0001 C, the comparison fails. With the cruise duty changed by 0.0001, set through the exported constants object `sim.C` and put back afterwards, it fails too. `sim.js` was not edited. A control test shows the unchanged replay still matches.
+
+## Part 3: gallery
+
+`scripts/gallery.js` writes six images to `docs/screenshots/gallery/`, each from its own fresh profile at 1920x1080 and 100% zoom, with a README of captions. No image shows a "passed" mark from another run. Image 5 shows the mark that its own pass creates.
+
+## Part 4: docs
+
+The README, `docs/ux-process.md` (section 9) and `docs/video-script.md` (2:46: Watch demo on the current level, and click TELEMETRY on camera after the pass) are updated, and the drafts carry the new counts. `docs/devpost-final.md` was redone with a new fact-check. The old item i ("no 0.0001 sensitivity test") is now VERIFIED, because the test exists.
+
+## Part 5: verification (laptop on AC power)
+
+- Visual audit: 0 of 126.
+- Browser scripts:
+  - e2e-ux: 36/36 (1366x768) and 35/35 (1920x1080)
+  - e2e-levels and e2e-coach: ok
+  - e2e-markers: 9/9
+  - e2e-demo: 28/28
+  - e2e-instant: 12/12
+  - e2e-defects: 9/9
+  - e2e-polish: 20/20
+  - e2e-demo-levels: 35/35
+  - e2e-gui: 22/22
+  - e2e-soak: 55/55
+- Node checks: `check-export-compiles.js` (all 5 C++ samples compile with g++) and `check-levels.js` both ok.
+- `verify-submission.js`: 11 PASS, 1 WARN (the `[YOU:]` placeholders in docs, expected), 0 FAIL.
+- Full suite, three runs on AC: 408/408 each, about 26 s each.
+- Save-hook subset: 282 tests, 2.5 to 2.6 s on AC.
+- Tags: `submission-candidate` and `submission-final` are on the final commit.
