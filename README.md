@@ -155,4 +155,4 @@ The editor remembers your program for each level, and the page reopens on the la
 - The cruise current is lower than a real robot's, because the model has little drag and no rolling resistance. A stalled robot draws about 25 times the cruising current.
 - The coach is search-based planning: a deterministic search over small numeric edits, each checked in the simulator. No trained model is involved. It only changes numbers and inserts `wait` or `power`; it cannot add missing commands.
 - The exported C++ and MicroPython are uncalibrated. Their timing comes from the simulator, and moves are timed with no wheel encoders (dead reckoning), so a real robot will drift until the constants are tuned on it. Neither export has been run on a real robot: the C++ samples are compiled with g++, and the MicroPython samples are compiled and run under CPython with stand-in hardware modules.
-- 2D only, no sound, no accounts, no saving.
+- 2D only, no sound, no accounts, no accounts or server saving.
