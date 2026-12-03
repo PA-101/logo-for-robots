@@ -6,7 +6,7 @@ How Kiro was used to build Logo for Robots. Every statement links to a file or a
 
 - The whole app was built in Kiro IDE agent sessions: specs, code, tests, git commits, headless-browser checks and docs. The commit history runs from `143dab5` (specs, before any code) to the submission candidate tag.
 - The agent worked from written task lists. It committed after each item only when the full suite passed, and logged what it could not do in reports: `.kiro/build-report.md`, `.kiro/overnight-report.md`, `.kiro/ux-report.md`.
-- Kiro Crew: [YOU: did you use Kiro Crew for this project, and how did it compare with the IDE? Only your own experience.]
+- Kiro Crew: not used in this repository. I first built a smaller game in a separate repo using Kiro Crew's chat, scrapped it, and built this project in the IDE.
 
 ## Custom agents
 
